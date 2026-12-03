@@ -1,0 +1,25 @@
+{
+  "name": "addition-flashcards",
+  "private": true,
+  "type": "module",
+  "description": "Multiple-choice picture addition flashcards for 4-year-olds (addends 1 to 5, sums up to 10), on the Problems API.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "flashcards-core": "*",
+    "next": "16.3.8",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}

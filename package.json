@@ -1,15 +1,17 @@
 {
   "name": "problemsapi-flashcards",
   "private": true,
-  "description": "Example apps on problemsapi.com: times-table flashcards and git-command flashcards, sharing one core. Each app's server holds the secret key and makes each deck; the browser reads it and checks answers with the publishable key and the pull's token.",
+  "description": "Example apps on problemsapi.com: times-table flashcards, git-command flashcards, and little-addition flashcards for 4-year-olds, sharing one core. Each app's server holds the secret key and makes each deck; the browser reads it and checks answers with the publishable key and the pull's token.",
   "workspaces": [
     "core",
     "times-tables",
-    "git-commands"
+    "git-commands",
+    "addition"
   ],
   "scripts": {
     "lint": "eslint",
-    "build": "npm run build --workspace times-tables --workspace git-commands"
+    "test": "npm test --workspace addition",
+    "build": "npm run build --workspace times-tables --workspace git-commands --workspace addition"
   },
   "devDependencies": {
     "@types/node": "^22",

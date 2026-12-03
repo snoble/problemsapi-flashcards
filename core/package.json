@@ -1,7 +1,7 @@
 {
   "name": "flashcards-core",
   "private": true,
-  "description": "What both flashcards apps share: the Problems API calls, the deck loop in the browser, scoreboards, and the shared pages and routes.",
+  "description": "What the flashcards apps share: the Problems API calls, the deck loop in the browser, scoreboards, and the shared pages and routes.",
   "exports": {
     "./app": "./app.ts",
     "./Boards": "./Boards.tsx",

@@ -1,0 +1,680 @@
+/* Kid-friendly addition flashcards styling.
+   Boxes earn their place (docs/design/boxes.md):
+   - .panel from flashcards-core is the single working-surface box (reason 3).
+   - Inside .panel, structure comes from type, spacing, alignment, and a light
+     divider rule — never nested bordered cards or shadows on static content. */
+
+:root {
+  --kid-accent: #e05a2b;
+  --kid-good: #1f8a4c;
+  --kid-good-soft: #e4f7ec;
+  --kid-try: #b4560f;
+  --kid-try-soft: #fff3df;
+  --kid-star: #f5b301;
+  --kid-star-empty: #ded9cc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kid-accent: #ff8e61;
+    --kid-good: #6fd19d;
+    --kid-good-soft: #1a3827;
+    --kid-try: #f6b26b;
+    --kid-try-soft: #3a2a1b;
+    --kid-star: #ffd447;
+    --kid-star-empty: #3a3f4d;
+  }
+}
+
+/* Keep active play tight inside the viewport with no bottom scroll pad. */
+main:has(.addition-panel.deck) {
+  padding: 8px 14px 12px;
+}
+
+.addition-panel {
+  padding: 24px 18px 28px;
+}
+
+.addition-panel.deck {
+  padding: 14px 16px 18px;
+  margin-top: 6px;
+  overflow: clip;
+}
+
+.welcome-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.welcome-svg {
+  width: 64px;
+  height: 64px;
+}
+
+.welcome-plus {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--kid-accent);
+}
+
+.big-cta {
+  font-size: 20px;
+  padding: 14px 28px;
+  border-radius: 999px;
+}
+
+.card-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.progress-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stars-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.progress-star {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--kid-star-empty);
+  transition: transform 200ms ease, color 200ms ease;
+}
+
+.progress-star.is-active {
+  transform: scale(1.2);
+}
+
+.progress-star.is-earned {
+  color: var(--kid-star);
+  animation: star-pop 420ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.equation-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+
+.addition-equation {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.eq-plus {
+  color: var(--kid-accent);
+  margin: 0 0.08em;
+}
+
+.eq-result {
+  color: var(--kid-good);
+  animation: sum-pop 420ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.celebration-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--c);
+  animation: sparkle-fly 760ms cubic-bezier(0.16, 0.9, 0.32, 1) forwards;
+}
+
+/* Two countable groups separated by generous space and a bold +, no boxes. */
+.counting-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 4px 16px;
+  margin: 8px 0 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.counting-stage.is-nudge {
+  animation: stage-nudge 480ms ease;
+}
+
+.stage-plus {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--kid-accent);
+  line-height: 1;
+  align-self: center;
+}
+
+.count-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.thing-cluster {
+  flex: 1 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 118px;
+  max-width: 196px;
+}
+
+.thing-btn {
+  position: relative;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease;
+}
+
+.thing-btn:hover {
+  transform: scale(1.08);
+}
+
+.thing-btn.is-counted {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.thing-btn.is-celebrating {
+  animation: thing-dance 620ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.thing-svg {
+  width: 50px;
+  height: 50px;
+  display: block;
+}
+
+.count-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--kid-star);
+  color: #2b1d00;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: star-pop 280ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.group-number {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-caption {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.choices-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.choice-btn {
+  min-height: 64px;
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border-radius: 16px;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  color: var(--ink);
+  transition: transform 150ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.choice-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.choice-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.choice-btn.is-tried {
+  border-style: dashed;
+  border-color: var(--kid-try);
+  background: var(--kid-try-soft);
+  color: var(--kid-try);
+}
+
+.choice-btn.is-wiggle {
+  animation: choice-wiggle 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.choice-btn.is-right,
+.choice-btn.is-right:disabled {
+  opacity: 1;
+  border-color: var(--kid-good);
+  background: var(--kid-good);
+  color: #ffffff;
+  transition: transform 150ms ease;
+  animation: choice-right-pop 520ms cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+
+.feedback-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.kid-feedback {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.kid-feedback.is-right {
+  color: var(--kid-good);
+  animation: prompt-pop 380ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.kid-feedback.is-wrong {
+  color: var(--kid-try);
+  animation: prompt-pop 380ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.done-stars {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.done-star {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--kid-star);
+  animation: thing-dance 640ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes sparkle-fly {
+  0% {
+    opacity: 0;
+    visibility: visible;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(140deg);
+  }
+}
+
+@keyframes thing-dance {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-12px) rotate(-8deg) scale(1.1);
+  }
+  65% {
+    transform: translateY(-6px) rotate(8deg) scale(1.06);
+  }
+}
+
+@keyframes choice-wiggle {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-7px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(7px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(2deg);
+  }
+}
+
+@keyframes choice-right-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes stage-nudge {
+  0%, 100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes prompt-pop {
+  0% {
+    opacity: 0.4;
+    transform: translateY(6px) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sum-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(0.5);
+  }
+  65% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Narrow phones: keep all 4 choices on one finger-friendly row and scale icons
+   so the entire card (including feedback and Next puzzle) fits without scroll. */
+@media (max-width: 520px) {
+  .addition-panel.deck {
+    padding: 12px 12px 14px;
+  }
+  .addition-equation {
+    font-size: 44px;
+  }
+  .counting-stage {
+    gap: 6px;
+    padding: 10px 2px 12px;
+    margin: 6px 0 12px;
+  }
+  .stage-plus {
+    font-size: 30px;
+  }
+  .thing-cluster {
+    min-height: 96px;
+    max-width: 152px;
+    gap: 4px;
+  }
+  .thing-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .thing-svg {
+    width: 40px;
+    height: 40px;
+  }
+  .group-number {
+    font-size: 28px;
+  }
+  .group-caption {
+    font-size: 13px;
+  }
+  .choices-grid {
+    gap: 8px;
+  }
+  .choice-btn {
+    min-height: 56px;
+    font-size: 28px;
+    padding: 6px 4px;
+  }
+  .kid-feedback {
+    font-size: 15px;
+  }
+  .next-btn {
+    font-size: 18px;
+    padding: 10px 22px;
+  }
+}
+
+/* Short screens (e.g. 375x667, 360x640): compact vertical rhythm so solved
+   cards and two-line try-again prompts never push past the fold. */
+@media (max-height: 700px) {
+  main:has(.addition-panel.deck) {
+    padding: 4px 10px 8px;
+  }
+  main:has(.addition-panel.deck) .brand {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .addition-panel.deck {
+    padding: 10px 12px 12px;
+    margin-top: 4px;
+  }
+  .progress-head {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .stars-row {
+    margin-bottom: 0;
+    gap: 3px;
+  }
+  .progress-star {
+    font-size: 17px;
+  }
+  .progress {
+    font-size: 12px;
+  }
+  .equation-wrap {
+    margin: 4px 0 2px;
+  }
+  .addition-equation {
+    font-size: 38px;
+  }
+  .counting-stage {
+    padding: 8px 2px 10px;
+    margin: 6px 0 10px;
+  }
+  .thing-cluster {
+    min-height: 92px;
+    gap: 4px;
+  }
+  .thing-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .thing-svg {
+    width: 38px;
+    height: 38px;
+  }
+  .count-dot {
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+  }
+  .group-number {
+    font-size: 26px;
+  }
+  .group-caption {
+    font-size: 12px;
+  }
+  .choice-btn {
+    min-height: 52px;
+    font-size: 26px;
+  }
+  .feedback-footer {
+    margin-top: 10px;
+    gap: 8px;
+  }
+  .kid-feedback {
+    font-size: 15px;
+    min-height: 1.3em;
+  }
+  .next-btn {
+    font-size: 16px;
+    padding: 9px 20px;
+  }
+}
+
+/* Phone landscape (e.g. 844x390, 667x375): two-column stage beside choices so
+   the full puzzle, counting groups, choices, feedback and Next button fit in
+   one screen with zero scrolling. */
+@media (max-height: 500px) and (orientation: landscape) {
+  main:has(.addition-panel.deck) {
+    max-width: 780px;
+    padding: 4px 12px 6px;
+  }
+  .addition-panel.deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 16px;
+    row-gap: 8px;
+    align-items: center;
+    padding: 8px 14px 10px;
+    margin-top: 4px;
+  }
+  .card-top {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .equation-wrap {
+    margin: 0;
+  }
+  .addition-equation {
+    font-size: 34px;
+  }
+  .counting-stage {
+    margin: 0;
+    padding: 4px 2px;
+    border-top: 0;
+    border-bottom: 0;
+  }
+  .thing-cluster {
+    min-height: 82px;
+    max-width: 160px;
+  }
+  .card-controls {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+  .choices-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+  }
+  .choice-btn {
+    min-height: 50px;
+    font-size: 24px;
+  }
+  .feedback-footer {
+    margin-top: 2px;
+    gap: 6px;
+  }
+  .kid-feedback {
+    font-size: 14px;
+  }
+  .next-btn {
+    font-size: 15px;
+    padding: 7px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-star.is-earned,
+  .eq-result,
+  .sparkle,
+  .counting-stage.is-nudge,
+  .thing-btn.is-celebrating,
+  .count-dot,
+  .choice-btn.is-wiggle,
+  .choice-btn.is-right,
+  .kid-feedback.is-right,
+  .kid-feedback.is-wrong,
+  .done-star {
+    animation: none;
+  }
+  .choice-btn,
+  .thing-btn,
+  .progress-star {
+    transition: none;
+  }
+}
