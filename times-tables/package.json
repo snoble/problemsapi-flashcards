@@ -1,11 +1,13 @@
 {
   "name": "times-tables-flashcards",
   "private": true,
-  "description": "Times-table flashcards against the clock, on the Problems API. A card never shows its answer.",
+  "type": "module",
+  "description": "Times-table flashcards against the clock, and little addition for 4-year-olds at /addition, on the Problems API. A times-table card never shows its answer.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test test/*.test.ts"
   },
   "dependencies": {
     "flashcards-core": "*",

@@ -5,12 +5,15 @@ import { DeckPage, deckMetadata } from 'flashcards-core/pages';
 import { firstPull } from 'flashcards-core/problemsapi';
 import { DeckView } from 'flashcards-core/schemas';
 
-import Addition from '@/app/Addition';
+import Addition from '@/app/addition/Addition';
 import { littleAddition } from '@/lib/flashcards';
+// Only this page's markup uses these styles, so they load with it.
+import '@/app/addition/addition.css';
 
 export const metadata: Metadata = deckMetadata(littleAddition);
 
-export default async function Home() {
+// /addition: little addition, a game of its own beside the times tables.
+export default async function AdditionPage() {
   // Each visit makes its own first deck.
   await connection();
   return (

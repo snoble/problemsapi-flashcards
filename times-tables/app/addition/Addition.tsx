@@ -10,10 +10,10 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { post } from 'flashcards-core/request';
 import { type Card, type DeckView, LearnerChecked, LearnerPull, Pull } from 'flashcards-core/schemas';
 
-import ThingArt from '@/app/ThingArt';
-import { rightMessage, tryAgainMessage } from '@/lib/feedback';
-import { type AdditionProblem, parseAdditionCard } from '@/lib/parse';
-import { countLabel, pairForCard, type Thing } from '@/lib/things';
+import ThingArt from '@/app/addition/ThingArt';
+import { rightMessage, tryAgainMessage } from '@/lib/addition/feedback';
+import { type AdditionProblem, parseAdditionCard } from '@/lib/addition/parse';
+import { countLabel, pairForCard, type Thing } from '@/lib/addition/things';
 
 type ReadyCard = {
   card: Card;

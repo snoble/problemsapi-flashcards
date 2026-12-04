@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { rightMessage, tryAgainMessage } from '../lib/feedback.ts';
-import { CHOICE_COUNT, MAX_ADDEND, MAX_CHOICE, MIN_ADDEND, MIN_CHOICE, parseAdditionCard, parseAdditionPrompt } from '../lib/parse.ts';
-import { countLabel, pairForCard, THINGS } from '../lib/things.ts';
+import { rightMessage, tryAgainMessage } from '../lib/addition/feedback.ts';
+import { CHOICE_COUNT, MAX_ADDEND, MAX_CHOICE, MIN_ADDEND, MIN_CHOICE, parseAdditionCard, parseAdditionPrompt } from '../lib/addition/parse.ts';
+import { countLabel, pairForCard, THINGS } from '../lib/addition/things.ts';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

@@ -3,6 +3,14 @@
 // thirty to learn, and each pace is a deck of its own with its own
 // scoreboards. Times tables at five seconds plays on the front page and the
 // others at /d/<slug>.
+//
+// Little addition plays at /addition: eight untimed multiple-choice cards
+// for 4-year-olds, with addends from 1 to 5 and sums up to 10. The Problems
+// API checks single whole-number answers and has no multiple-choice type, so
+// the deck's stream writes each problem as `a+b` with its choices (the right
+// sum and three other numbers from 1 to 10), like
+//   "3+4 (choices: 5, 7, 8, 10)"
+// and every choice the child taps is sent to POST /learner/check.
 import 'server-only';
 
 import { flashcards } from 'flashcards-core/app';
@@ -39,12 +47,28 @@ const paces = games.map((g) => ({
   learning: { ...g, ...deck, slug: `${g.slug}-learning`, title: `${g.title} for learners`, cardSeconds: 30 },
 }));
 
+// The shared ref of the `little-addition` stream on problemsapi.com
+// (revision 1, program_hash 60349578f1e89398123bd4439cd3722747b7306fd51b6478cf38b7a3303ba39f).
+const addition = {
+  slug: 'little-addition',
+  ref: 'Iu_gVbpGQdluYQQrvyxF0y2N4CcQTjIg',
+  title: 'Little addition',
+  intro: 'Count the fun pictures and tap the right number! Add numbers from 1 to 5, with sums up to 10.',
+  size: 8,
+  // The game is untimed and counts no mistakes; a deck must still say both.
+  cardSeconds: 120,
+  mistakeSeconds: 0,
+};
+
+const paths: Record<string, string> = { 'times-tables': '/', [addition.slug]: '/addition' };
+
 export const app = flashcards(
-  paces.flatMap((p) => [p.racing, p.learning]),
-  (d) => (d.slug === 'times-tables' ? '/' : `/d/${encodeURIComponent(d.slug)}`),
+  [...paces.flatMap((p) => [p.racing, p.learning]), addition],
+  (d) => paths[d.slug] ?? `/d/${encodeURIComponent(d.slug)}`,
 );
 
 export const [timesTables] = app.decks;
+export const littleAddition = at(addition.slug);
 
 type Pace = 'racing' | 'learning';
 type Paced = { pace: Pace; twin: DeckSpec; others: DeckSpec[] };

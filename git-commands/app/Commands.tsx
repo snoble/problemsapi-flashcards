@@ -26,10 +26,7 @@ export default function Commands({ deck, firstPull }: { deck: DeckView; firstPul
             {play.card.prompt}
           </p>
           <AnswerBox play={play} wide {...asTyped} />
-          <Mark play={play}>
-            {play.result === 'right' && 'Right!'}
-            {play.result === 'shown' && <Shown play={play} />}
-          </Mark>
+          <Mark play={play}>{play.result === 'shown' && <Shown play={play} />}</Mark>
           <Moves play={play}>
             <button key="reveal" onClick={() => play.giveUp(answerOf)} disabled={play.busy}>
               Show answer

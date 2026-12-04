@@ -1,10 +1,9 @@
 # Flashcards
 
-Three small Next.js apps built on the [Problems API](https://problemsapi.com), sharing one core.
+Two small Next.js apps built on the [Problems API](https://problemsapi.com), sharing one core.
 
-- [`times-tables/`](times-tables) is three games from the times tables to 12 × 12, five seconds a card, typed on a number pad: products (`7 × 8 =`) on the front page, missing factors (`3 × _ = 18`) and the two mixed, each at `/d/<slug>`. Each also plays at thirty seconds a card for learners, at `/d/<slug>-learning`, with scoreboards of its own. It never shows an answer: it is practice against the clock. Live at [problemsapi-flashcards.vercel.app](https://problemsapi-flashcards.vercel.app).
+- [`times-tables/`](times-tables) is three games from the times tables to 12 × 12, five seconds a card, typed on a number pad: products (`7 × 8 =`) on the front page, missing factors (`3 × _ = 18`) and the two mixed, each at `/d/<slug>`. Each also plays at thirty seconds a card for learners, at `/d/<slug>-learning`, with scoreboards of its own. It never shows an answer: it is practice against the clock. Live at [problemsapi-flashcards.vercel.app](https://problemsapi-flashcards.vercel.app). The same app serves little addition at [`/addition`](https://problemsapi-flashcards.vercel.app/addition), an untimed multiple-choice picture-addition game for 4-year-olds: two addends from 1 to 5 (sums up to 10), shown as `3+4` alongside two groups of countable pictures (cookies, unicorns, dinosaurs, stars, and more), with four choices from 1 to 10 carried in each Problems API prompt. Wrong answers always animate playfully and prompt the child to try again until they pick the right sum.
 - [`git-commands/`](git-commands) is five decks of git and gh commands, twenty seconds a card, typed on the full keyboard. A learner who gives up on a card can see its answer. Live at [git-flashcards-problemsapi.vercel.app](https://git-flashcards-problemsapi.vercel.app).
-- [`addition/`](addition) is an untimed multiple-choice picture-addition game for 4-year-olds: two addends from 1 to 5 (sums up to 10), shown as `3+4` alongside two groups of countable pictures (cookies, unicorns, dinosaurs, stars, and more), with four choices from 1 to 10 carried in each Problems API prompt. Wrong answers always animate playfully and prompt the child to try again until they pick the right sum.
 - [`core/`](core) is what they share: the server's calls to the API, the deck in the browser, scoreboards, and the routes and pages the apps serve.
 
 They are meant to be read. They show the way a customer's app uses the API: the secret key stays on the server, and the browser gets only what it needs to show one deck and check its answers.
@@ -80,15 +79,14 @@ Each app's `vercel.json` runs its routes in Oregon (`pdx1`), next to the API. Ch
 | `core/boards.ts` | Boards in Upstash Redis |
 | `core/saved.ts` | What the browser remembers about boards |
 | `core/schemas.ts` | Zod schemas for every request, response and stored value |
-| `times-tables/lib/flashcards.ts` | The times-tables decks |
+| `times-tables/lib/flashcards.ts` | The times-tables decks and the little-addition deck |
 | `times-tables/app/Tables.tsx` | A times-tables card: typeset question, number pad |
 | `git-commands/lib/flashcards.ts` | The git decks |
 | `git-commands/app/Commands.tsx` | A git card: typed command, Show answer |
 | `git-commands/app/api/deck/answer/route.ts` | Shows one card's answer to a learner who gives up |
 | `git-commands/lib/agent.ts` | The git decks as MCP tools for a learner's own chat agent, served at `/mcp` |
-| `addition/lib/flashcards.ts` | The little-addition deck (addends 1–5, sums up to 10, multiple-choice prompt) |
-| `addition/app/Addition.tsx` | Untimed picture-counting addition card with multiple-choice buttons and animations |
-| `addition/app/ThingArt.tsx` | Inline SVG illustrations for cookies, unicorns, dinosaurs, stars, and more |
+| `times-tables/app/addition/Addition.tsx` | Untimed picture-counting addition card with multiple-choice buttons and animations |
+| `times-tables/app/addition/ThingArt.tsx` | Inline SVG illustrations for cookies, unicorns, dinosaurs, stars, and more |
 
 ## License
 

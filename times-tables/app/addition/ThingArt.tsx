@@ -1,4 +1,4 @@
-import type { ThingId } from '@/lib/things';
+import type { ThingId } from '@/lib/addition/things';
 
 export default function ThingArt({ kind, className }: { kind: ThingId; className?: string }) {
   return (

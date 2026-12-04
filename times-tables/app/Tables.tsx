@@ -18,12 +18,13 @@ function Question({ card }: { card: Card }) {
 
 // The card's fact with its answer in place: the blank of "3 × _ = 18"
 // filled in, or the answer after "7 × 8 =". The answer was marked right, so
-// it is a number, and shows as one (06 as 6).
+// it is a number, and was sent as one (06 as 6).
 const solved = (prompt: string, answer: string) =>
   prompt.includes('_') ? prompt.replace('_', answer) : `${prompt} ${answer}`;
 
 // Practice against the clock: the answer is typed on a number pad, and a
-// card never shows its answer.
+// card never shows its answer. A right answer puts up the next card at
+// once, and the fact just answered is said under it.
 export default function Tables({ deck, firstPull }: { deck: DeckView; firstPull: Promise<Pull | null> }) {
   const play = useDeck(deck, firstPull);
   return (
@@ -32,8 +33,7 @@ export default function Tables({ deck, firstPull }: { deck: DeckView; firstPull:
         <>
           <Question card={play.card} />
           <AnswerBox play={play} inputMode="numeric" />
-          <Mark play={play}>
-            {play.result === 'right' && `Right! ${solved(play.card.prompt, String(Number(play.answer)))}`}
+          <Mark play={play} praise={play.praised && `Right! ${solved(play.praised.card.prompt, play.praised.answer)}`}>
             {play.result === 'unread' && 'Type a number.'}
           </Mark>
           <Moves play={play} />

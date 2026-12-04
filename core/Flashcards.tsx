@@ -5,16 +5,23 @@
 // marked, brings missed cards back, times the deck and offers the boards.
 // The app draws each card's face: its question, how an answer is given, the
 // mark and the moves (see useDeck, Deck, Mark, AnswerBox and Moves).
-// The answer box is never disabled, so a phone keeps its keyboard up for the whole deck.
-import { type FormEvent, type InputHTMLAttributes, type ReactNode, type RefObject, useRef, useState } from 'react';
+// A right answer puts up the next card at once, with nothing to press. The
+// answer box is never disabled, never replaced and keeps the focus from card
+// to card, so a phone keeps its keyboard up for the whole deck.
+import { type FormEvent, type InputHTMLAttributes, type MouseEvent, type ReactNode, type RefObject, useRef, useState } from 'react';
 
 import Boards, { type Finish } from './Boards';
 import { post } from './request';
 import { type Card, type DeckView, type Fingerprints, LearnerChecked, LearnerPull, Pull, seconds, secondsWord } from './schemas';
 
 type Loaded = { pull: Pull; cards: Card[] };
+// What a card on show can say of its last answer. A right answer is not
+// one of them: its card has already left (see Praised).
 // `shown`: the learner gave up and was shown the answer.
-export type Result = 'right' | 'wrong' | 'unread' | 'shown' | null;
+export type Result = 'wrong' | 'unread' | 'shown' | null;
+// The card just answered right and the answer as it was sent, said under
+// the card that took its place until the learner types again.
+export type Praised = { card: Card; answer: string };
 type Stage =
   | { name: 'idle' }
   | { name: 'loading' }
@@ -29,13 +36,14 @@ export type Play = {
   // The card on show, while a card is.
   card: Card | null;
   result: Result;
+  praised: Praised | null;
   // The answer shown to a learner who gave up.
   shown: string;
   answer: string;
   input: RefObject<HTMLInputElement | null>;
   busy: boolean;
   notice: string;
-  // A right answer, or a shown one: the card waits for Next card.
+  // The learner was shown the answer: the card waits for Next card.
   settled: boolean;
   type: (typed: string) => void;
   check: (event: FormEvent) => void;
@@ -83,12 +91,15 @@ async function matches(prints: Fingerprints, card: Card, typed: string): Promise
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('') === want ? given : null;
 }
 
-// The mark under a card: a wrong answer and a notice read the same in every deck.
-export function Mark({ play, children }: { play: Play; children?: ReactNode }) {
-  const { result, notice } = play;
+// The mark under a card: a wrong answer and a notice read the same in every
+// deck. `praise` is what the app says of the card just answered right
+// (play.praised), in place of "Right!".
+export function Mark({ play, praise, children }: { play: Play; praise?: ReactNode; children?: ReactNode }) {
+  const { result, notice, praised } = play;
+  const right = result === null && praised !== null;
   return (
-    <p className={`mark ${result === 'right' ? 'right' : result || notice ? 'wrong' : ''}`} role="status">
-      {result === 'wrong' ? 'Not quite. Try again.' : result === null ? notice : children}
+    <p className={`mark ${right ? 'right' : result || notice ? 'wrong' : ''}`} role="status">
+      {result === 'wrong' ? 'Not quite. Try again.' : right ? (praise ?? 'Right!') : result === null ? notice : children}
     </p>
   );
 }
@@ -107,6 +118,10 @@ export function Shown({ play }: { play: Play }) {
   );
 }
 
+// Pressing a button beside the answer box does not take the focus from it,
+// so a phone's keyboard stays up through a tap on Check or Skip.
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
 // A typed answer and its Check button. A `wide` box fills the card's width,
 // for answers longer than a number, such as a command.
 export function AnswerBox({ play, wide, ...typing }: { play: Play; wide?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
@@ -124,7 +139,7 @@ export function AnswerBox({ play, wide, ...typing }: { play: Play; wide?: boolea
         aria-label="Your answer"
       />
       {!settled && (
-        <button className="primary" type="submit" disabled={busy}>
+        <button className="primary" type="submit" disabled={busy} onMouseDown={keepFocus}>
           Check
         </button>
       )}
@@ -132,7 +147,8 @@ export function AnswerBox({ play, wide, ...typing }: { play: Play; wide?: boolea
   );
 }
 
-// Next card once the card is settled; until then Skip and the app's own moves.
+// Next card once the learner has been shown the answer; until then Skip and
+// the app's own moves.
 export function Moves({ play, children }: { play: Play; children?: ReactNode }) {
   return (
     <div className="row">
@@ -142,7 +158,7 @@ export function Moves({ play, children }: { play: Play; children?: ReactNode }) 
         </button>
       ) : (
         <>
-          <button key="skip" onClick={play.skip} disabled={play.busy}>
+          <button key="skip" onClick={play.skip} disabled={play.busy} onMouseDown={keepFocus}>
             Skip
           </button>
           {children}
@@ -161,11 +177,14 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
   const [stage, setStage] = useState<Stage>({ name: 'idle' });
   const [answer, setAnswer] = useState('');
   const [revealed, setRevealed] = useState('');
+  const [praised, setPraised] = useState<Praised | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [firstTry, setFirstTry] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
+  // Read when the last card is answered, in the same turn as its last
+  // mistake may have been counted.
+  const mistakes = useRef(0);
   const [finish, setFinish] = useState<Finish | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const upcoming = useRef<Promise<Loaded> | null>(null);
@@ -187,7 +206,7 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
   const typedNow = useRef('');
   const rightAt = useRef(0);
   const checked = useRef(0);
-  const settled = stage.name === 'card' && (stage.result === 'right' || stage.result === 'shown');
+  const settled = stage.name === 'card' && stage.result === 'shown';
 
   function show(at: number) {
     showings.current += 1;
@@ -223,7 +242,8 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
       setQueue(loaded.cards.map((_, i) => i));
       setMissed(new Set());
       setFirstTry(0);
-      setMistakes(0);
+      mistakes.current = 0;
+      setPraised(null);
       setFinish(null);
       decks.current += 1;
       startedAt.current = performance.now();
@@ -238,25 +258,28 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
 
   function later(at: number, timedOut: boolean) {
     setMissed((m) => new Set(m).add(at));
+    setPraised(null);
     const rest = [...queue.slice(1), at];
     setQueue(rest);
     setNotice(timedOut ? "Time's up. That card comes back later." : '');
     show(rest[0]);
   }
 
-  // At the deadline, or when time ran out while the check was on its way,
-  // anything but a right answer is a timeout, not a mistake.
+  // A right answer puts up the next card at once. At the deadline, or when
+  // time ran out while the check was on its way, anything but a right answer
+  // is a timeout, not a mistake.
   async function mark(given: string, atDeadline: boolean) {
     if (stage.name !== 'card' || !pull) return;
     const card = cards[stage.at];
     setProblem('');
     inFlight.current = true;
     setBusy(true);
-    let result: Result = null;
+    let result: Result | 'right' = null;
     let tries = stage.tries;
+    let sent = given;
     try {
       // A right answer typed while a wrong one was on its way is checked next.
-      for (let sent = given; ; ) {
+      for (;;) {
         const { marks } = await post(
           LearnerChecked,
           `${pull.apiUrl}/learner/check`,
@@ -270,7 +293,7 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
         checked.current += 1;
         const retyped = result === 'right' || !pull.fingerprints ? null : await matches(pull.fingerprints, card, typedNow.current);
         if (!retyped || retyped === sent) break;
-        if (result === 'wrong' && !atDeadline && !late.current) setMistakes((n) => n + 1);
+        if (result === 'wrong' && !atDeadline && !late.current) mistakes.current += 1;
         sent = retyped;
         lastSent.current = sent;
       }
@@ -279,11 +302,19 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
         rightAt.current = stage.showing;
         clearTimeout(timer.current);
         if (tries === 1 && !missed.has(stage.at)) setFirstTry((n) => n + 1);
+        // Enter and the deadline send the box as typed, so the praise reads
+        // the answer as the number it was marked as (016 as 16).
+        setPraised({ card, answer: normal(card, sent) });
+        // This runs after the check came back, with the queue and stage of
+        // the turn that sent it. They still hold: nothing else moves the
+        // deck while a check is out (Skip, Show answer, Enter and the
+        // deadline all wait on inFlight).
+        advance();
       } else {
-        if (result === 'wrong' && !atDeadline && !late.current) setMistakes((n) => n + 1);
+        if (result === 'wrong' && !atDeadline && !late.current) mistakes.current += 1;
         input.current?.select();
+        setStage({ ...stage, tries, result });
       }
-      setStage({ ...stage, tries, result });
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e));
     } finally {
@@ -303,8 +334,9 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
     try {
       const shown = await answerOf(pull, cards[stage.at]);
       clearTimeout(timer.current);
-      setMistakes((n) => n + 1);
+      mistakes.current += 1;
       setRevealed(shown);
+      setPraised(null);
       setStage({ ...stage, result: 'shown' });
       input.current?.focus();
     } catch (e) {
@@ -327,11 +359,11 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
   };
 
   // A typed answer that matches its card's fingerprint is sent at once, as
-  // Enter would send it, if the box still holds it and its card is still up
-  // and not yet right. A check that comes back after the keystroke, or is on
+  // Enter would send it, if the box still holds it and its card is still up. A check that comes back after the keystroke, or is on
   // its way, looks at the box itself when it comes back wrong.
   function typed(text: string) {
     if (settled) return;
+    setPraised(null);
     setAnswer(text);
     typedNow.current = text;
     const prints = pull?.fingerprints;
@@ -352,11 +384,9 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
     send(answer.trim());
   }
 
-  // A shown card goes to the back of the deck; a right one is done.
+  // A shown card goes to the back of the deck.
   function next() {
-    if (stage.name !== 'card') return;
-    if (stage.result === 'shown') later(stage.at, false);
-    else advance();
+    if (stage.name === 'card' && stage.result === 'shown') later(stage.at, false);
   }
 
   function send(given: string) {
@@ -379,7 +409,8 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
     }
     if (rest.length > 0) return show(rest[0]);
     clearTimeout(timer.current);
-    setFinish({ deck: decks.current, ms: Math.round(performance.now() - startedAt.current) + mistakes * deck.mistakeSeconds * 1000, mistakes });
+    const made = mistakes.current;
+    setFinish({ deck: decks.current, ms: Math.round(performance.now() - startedAt.current) + made * deck.mistakeSeconds * 1000, mistakes: made });
     setStage({ name: 'done' });
   }
 
@@ -397,6 +428,7 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
     stage: stage.name,
     card: stage.name === 'card' ? cards[stage.at] : null,
     result: stage.name === 'card' ? stage.result : null,
+    praised: stage.name === 'card' ? praised : null,
     shown: revealed,
     answer,
     input,
@@ -407,7 +439,7 @@ export function useDeck(deck: DeckView, firstPull: Promise<Pull | null>): Play {
     check,
     next,
     skip: () => {
-      if (stage.name === 'card') later(stage.at, false);
+      if (stage.name === 'card' && !inFlight.current) later(stage.at, false);
     },
     giveUp: (answerOf) => void giveUp(answerOf),
     view: { cards: cards.length, progress: progressOf(), showing: stage.name === 'card' ? stage.showing : 0, problem, firstTry, cameBack: missed.size, finish, start: () => void start() },
