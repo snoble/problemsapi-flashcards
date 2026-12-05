@@ -6,7 +6,7 @@ import { firstPull } from 'flashcards-core/problemsapi';
 import { DeckView } from 'flashcards-core/schemas';
 
 import Addition from '@/app/addition/Addition';
-import { littleAddition } from '@/lib/flashcards';
+import { bigAddition, littleAddition } from '@/lib/flashcards';
 // Only this page's markup uses these styles, so they load with it.
 import '@/app/addition/addition.css';
 
@@ -18,7 +18,11 @@ export default async function AdditionPage() {
   await connection();
   return (
     <DeckPage deck={littleAddition}>
-      <Addition deck={DeckView.parse(littleAddition)} firstPull={firstPull(littleAddition)} />
+      <Addition
+        deck={DeckView.parse(littleAddition)}
+        bigDeck={DeckView.parse(bigAddition)}
+        firstPull={firstPull(littleAddition)}
+      />
     </DeckPage>
   );
 }

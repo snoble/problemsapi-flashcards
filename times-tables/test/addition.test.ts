@@ -2,8 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { rightMessage, tryAgainMessage } from '../lib/addition/feedback.ts';
-import { CHOICE_COUNT, MAX_ADDEND, MAX_CHOICE, MIN_ADDEND, MIN_CHOICE, parseAdditionCard, parseAdditionPrompt } from '../lib/addition/parse.ts';
-import { countLabel, pairForCard, THINGS } from '../lib/addition/things.ts';
+import {
+  type AddendCap,
+  BIG_MAX_ADDEND,
+  BIG_MAX_CHOICE,
+  CHOICE_COUNT,
+  MAX_ADDEND,
+  MAX_CHOICE,
+  MIN_ADDEND,
+  MIN_CHOICE,
+  parseAdditionCard,
+  parseAdditionPrompt,
+} from '../lib/addition/parse.ts';
+import { countLabel, doneCharacters, pairForCard, THINGS } from '../lib/addition/things.ts';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -24,26 +35,31 @@ function shuffled<T>(items: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-function validChoicesFor(sum: number, rand: () => number): [number, number, number, number] {
+function validChoicesFor(sum: number, maxChoice: number, rand: () => number): [number, number, number, number] {
   const others = shuffled(
-    Array.from({ length: MAX_CHOICE - MIN_CHOICE + 1 }, (_, i) => i + MIN_CHOICE).filter((n) => n !== sum),
+    Array.from({ length: maxChoice - MIN_CHOICE + 1 }, (_, i) => i + MIN_CHOICE).filter((n) => n !== sum),
     rand,
   );
   const four = shuffled([sum, others[0], others[1], others[2]], rand);
   return [four[0], four[1], four[2], four[3]];
 }
 
-test('parseAdditionCard accepts exact number cards and refuses non-number cards and malformed prompts', () => {
+test('parseAdditionCard accepts exact number cards and refuses non-number cards and malformed prompts in both modes', () => {
   assert.deepEqual(parseAdditionCard({ type: 'number', prompt: '3+4 (choices: 5, 7, 8, 10)' }), {
     ok: true,
     problem: { left: 3, right: 4, choices: [5, 7, 8, 10] },
   });
+  assert.deepEqual(parseAdditionCard({ type: 'number', prompt: '10+9 (choices: 14, 19, 20, 7)' }, 10), {
+    ok: true,
+    problem: { left: 10, right: 9, choices: [14, 19, 20, 7] },
+  });
 
-  // Non-number cards are refused even with a valid-looking prompt.
+  // Non-number cards are refused even with a valid-looking prompt in either mode.
   assert.equal(parseAdditionCard({ type: 'text', prompt: '3+4 (choices: 5, 7, 8, 10)' }).ok, false);
+  assert.equal(parseAdditionCard({ type: 'text', prompt: '10+9 (choices: 14, 19, 20, 7)' }, 10).ok, false);
 
-  // Every fail-closed case from the contract:
-  const invalidPrompts = [
+  // Mode 5 (switch off) refuses parts above 5 or choices above 10.
+  const invalidForFive = [
     '3+4 (choices: 5, 6, 8, 10)', // sum 7 missing from choices
     '1+2 (choices: 3, 3, 5, 8)', // duplicate choice
     '3+4 (choices: 7, 8)', // fewer than four choices
@@ -64,55 +80,82 @@ test('parseAdditionCard accepts exact number cards and refuses non-number cards 
     '3 + 4 = | 5, 7, 8, 10', // unanchored / wrong format
     '3 × 4 =', // non-addition
   ];
-  for (const prompt of invalidPrompts) {
-    assert.equal(parseAdditionPrompt(prompt).ok, false, `expected refusal for: ${prompt}`);
+  for (const prompt of invalidForFive) {
+    assert.equal(parseAdditionPrompt(prompt, 5).ok, false, `expected refusal (cap 5) for: ${prompt}`);
+  }
+
+  // Mode 10 (switch on) refuses parts above 10, choices above 20, missing sums, duplicates, and noise.
+  const invalidForTen = [
+    '7+8 (choices: 12, 14, 16, 20)', // sum 15 missing
+    '10+10 (choices: 20, 20, 18, 19)', // duplicate choice
+    '11+2 (choices: 13, 14, 15, 16)', // addend above 10
+    '2+11 (choices: 13, 14, 15, 16)', // second addend above 10
+    '0+10 (choices: 10, 11, 12, 13)', // addend below 1
+    '8+7 (choices: 0, 15, 16, 17)', // choice below 1
+    '10+10 (choices: 18, 19, 20, 21)', // choice above 20
+    '08+7 (choices: 12, 15, 16, 19)', // leading zero in addend
+    '8+7 (choices: 05, 15, 16, 19)', // leading zero in choice
+    '8+7 (choices: 15, 16, 19)', // fewer than four choices
+    '8+7 (choices: 12, 15, 16, 19, 20)', // more than four choices
+    '8+7+1 (choices: 16, 15, 17, 18)', // extra addend
+    'Solve 8+7 (choices: 12, 15, 16, 19)', // stray prefix
+  ];
+  for (const prompt of invalidForTen) {
+    assert.equal(parseAdditionPrompt(prompt, 10).ok, false, `expected refusal (cap 10) for: ${prompt}`);
   }
 });
 
-test('property: parseAdditionPrompt accepts iff the prompt matches the anchored grammar with 4 distinct choices in 1..10 containing left+right', () => {
-  const rand = mulberry32(20261203);
+test('property: parseAdditionPrompt accepts iff the prompt matches the anchored grammar with 4 distinct choices in 1..2*cap containing left+right', () => {
+  const rand = mulberry32(20261204);
+  const modes: readonly { cap: AddendCap; maxChoice: number; trials: number }[] = [
+    { cap: MAX_ADDEND, maxChoice: MAX_CHOICE, trials: 6 },
+    { cap: BIG_MAX_ADDEND, maxChoice: BIG_MAX_CHOICE, trials: 3 },
+  ];
 
-  // Every valid (left, right) in 1..5 x 1..5 with random distinct choices including the sum is accepted.
-  for (let left = MIN_ADDEND; left <= MAX_ADDEND; left += 1) {
-    for (let right = MIN_ADDEND; right <= MAX_ADDEND; right += 1) {
-      const sum = left + right;
-      for (let trial = 0; trial < 8; trial += 1) {
-        const choices = validChoicesFor(sum, rand);
-        const prompt = `${left}+${right} (choices: ${choices.join(', ')})`;
-        const parsed = parseAdditionPrompt(prompt);
-        assert.deepEqual(parsed, { ok: true, problem: { left, right, choices } });
-        assert.equal(parsed.problem.choices.length, CHOICE_COUNT);
-        assert.ok(parsed.problem.choices.includes(sum));
+  for (const { cap, maxChoice, trials } of modes) {
+    for (let left = MIN_ADDEND; left <= cap; left += 1) {
+      for (let right = MIN_ADDEND; right <= cap; right += 1) {
+        const sum = left + right;
+        for (let trial = 0; trial < trials; trial += 1) {
+          const choices = validChoicesFor(sum, maxChoice, rand);
+          const prompt = `${left}+${right} (choices: ${choices.join(', ')})`;
+          const parsed = parseAdditionPrompt(prompt, cap);
+          assert.deepEqual(parsed, { ok: true, problem: { left, right, choices } });
+          assert.equal(parsed.problem.choices.length, CHOICE_COUNT);
+          assert.ok(parsed.problem.choices.includes(sum));
 
-        // Perturb the valid prompt with every class of noise or broken invariant and verify refusal.
-        const wrongOnly = shuffled(
-          Array.from({ length: MAX_CHOICE }, (_, i) => i + 1).filter((n) => n !== sum),
-          rand,
-        ).slice(0, 4);
-        const duplicateWithSum = [sum, sum, wrongOnly[0], wrongOnly[1]];
-        const mutated = [
-          `${left}+${right} (choices: ${wrongOnly.join(', ')})`,
-          `${left}+${right} (choices: ${duplicateWithSum.join(', ')})`,
-          `${left}+${right} (choices: ${choices.slice(0, 3).join(', ')})`,
-          `${left}+${right} (choices: ${[...choices, wrongOnly[0]].join(', ')})`,
-          ` ${prompt}`,
-          `${prompt} `,
-          `Solve ${prompt}`,
-          `${prompt} (1 point)`,
-          `${left}+${right}+1 (choices: ${choices.join(', ')})`,
-          `${left}.5+${right} (choices: ${choices.join(', ')})`,
-          `${left}+${right} (choices: -${choices[0]}, ${choices[1]}, ${choices[2]}, ${choices[3]})`,
-          `${left}+${right} (choices: ${choices.join(' ')})`,
-        ];
-        for (const bad of mutated) {
-          assert.equal(parseAdditionPrompt(bad).ok, false, `expected mutated prompt to be refused: ${bad}`);
+          // Perturb the valid prompt with every class of noise or broken invariant and verify refusal.
+          const wrongOnly = shuffled(
+            Array.from({ length: maxChoice }, (_, i) => i + 1).filter((n) => n !== sum),
+            rand,
+          ).slice(0, 4);
+          const duplicateWithSum = [sum, sum, wrongOnly[0], wrongOnly[1]];
+          const mutated = [
+            `${left}+${right} (choices: ${wrongOnly.join(', ')})`,
+            `${left}+${right} (choices: ${duplicateWithSum.join(', ')})`,
+            `${left}+${right} (choices: ${choices.slice(0, 3).join(', ')})`,
+            `${left}+${right} (choices: ${[...choices, wrongOnly[0]].join(', ')})`,
+            ` ${prompt}`,
+            `${prompt} `,
+            `Solve ${prompt}`,
+            `${prompt} (1 point)`,
+            `${left}+${right}+1 (choices: ${choices.join(', ')})`,
+            `${left}.5+${right} (choices: ${choices.join(', ')})`,
+            `${left}+${right} (choices: -${choices[0]}, ${choices[1]}, ${choices[2]}, ${choices[3]})`,
+            `${left}+${right} (choices: ${choices.join(' ')})`,
+            `${cap + 1}+${right} (choices: ${choices.join(', ')})`,
+            `${left}+${right} (choices: ${sum}, ${wrongOnly[0]}, ${wrongOnly[1]}, ${maxChoice + 1})`,
+          ];
+          for (const bad of mutated) {
+            assert.equal(parseAdditionPrompt(bad, cap).ok, false, `expected mutated prompt (cap ${cap}) to be refused: ${bad}`);
+          }
         }
       }
     }
   }
 });
 
-test('pairForCard starts with cookies and unicorns, always pairs two distinct things, and varies across cards', () => {
+test('pairForCard and doneCharacters provide varied distinct countable characters', () => {
   const [firstLeft, firstRight] = pairForCard('1-6', 0);
   assert.equal(firstLeft.id, 'cookie');
   assert.equal(firstRight.id, 'unicorn');
@@ -130,6 +173,12 @@ test('pairForCard starts with cookies and unicorns, always pairs two distinct th
   }
   assert.ok(seenThings.size >= 6, `expected varied fun things across an 8-card deck, saw ${seenThings.size}`);
   assert.ok(THINGS.length >= 8);
+
+  const friends = doneCharacters(8);
+  assert.equal(friends.length, 8);
+  assert.equal(friends[0].id, 'cookie');
+  assert.equal(friends[1].id, 'unicorn');
+  assert.equal(new Set(friends.map((f) => f.id)).size, 8);
 });
 
 test('feedback messages celebrate right answers and always prompt to try again on wrong answers', () => {

@@ -66,6 +66,61 @@ main:has(.addition-panel.deck) {
   border-radius: 999px;
 }
 
+.play-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-switch-track {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--kid-star-empty);
+  transition: background-color 180ms ease;
+  flex-shrink: 0;
+}
+
+.mode-switch.is-on .mode-switch-track {
+  background: var(--accent);
+}
+
+.mode-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 180ms ease;
+}
+
+.mode-switch.is-on .mode-switch-thumb {
+  transform: translateX(20px);
+}
+
+.mode-switch-label {
+  white-space: nowrap;
+}
+
 .card-top {
   display: flex;
   flex-direction: column;
@@ -187,6 +242,23 @@ main:has(.addition-panel.deck) {
   max-width: 196px;
 }
 
+/* Groups of 6..10 arrange cleanly into five-across rows (like a ten-frame)
+   while keeping every countable picture a full 44x44 tap target. */
+.counting-stage.is-large-count .thing-cluster {
+  max-width: 244px;
+  gap: 4px;
+}
+
+.counting-stage.is-large-count .thing-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.counting-stage.is-large-count .thing-svg {
+  width: 38px;
+  height: 38px;
+}
+
 .thing-btn {
   position: relative;
   padding: 2px;
@@ -224,13 +296,15 @@ main:has(.addition-panel.deck) {
   position: absolute;
   top: -2px;
   right: -2px;
-  width: 22px;
+  min-width: 22px;
   height: 22px;
-  border-radius: 50%;
+  padding: 0 5px;
+  border-radius: 999px;
   background: var(--kid-star);
   color: #2b1d00;
   font-size: 13px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -328,20 +402,35 @@ main:has(.addition-panel.deck) {
   animation: prompt-pop 380ms cubic-bezier(0.22, 1.35, 0.36, 1);
 }
 
-.done-stars {
-  display: flex;
+.done-characters {
+  display: grid;
+  grid-template-columns: repeat(4, 58px);
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin: 0 auto 14px;
 }
 
-.done-star {
-  font-size: 34px;
-  line-height: 1;
-  color: var(--kid-star);
-  animation: thing-dance 640ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
+.done-character {
+  width: 58px;
+  height: 58px;
+}
+
+.done-character.is-dancing .thing-svg {
+  animation: done-dance 1.35s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+.done-panel .play-controls {
+  margin-top: 16px;
+}
+
+@keyframes done-dance {
+  0%, 100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(4deg) scale(1.06);
+  }
 }
 
 @keyframes sparkle-fly {
@@ -629,6 +718,10 @@ main:has(.addition-panel.deck) {
     min-height: 82px;
     max-width: 160px;
   }
+  .counting-stage.is-large-count .thing-cluster {
+    gap: 2px;
+    max-width: 188px;
+  }
   .card-controls {
     display: flex;
     flex-direction: column;
@@ -669,12 +762,14 @@ main:has(.addition-panel.deck) {
   .choice-btn.is-right,
   .kid-feedback.is-right,
   .kid-feedback.is-wrong,
-  .done-star {
+  .done-character.is-dancing .thing-svg {
     animation: none;
   }
   .choice-btn,
   .thing-btn,
-  .progress-star {
+  .progress-star,
+  .mode-switch-track,
+  .mode-switch-thumb {
     transition: none;
   }
 }

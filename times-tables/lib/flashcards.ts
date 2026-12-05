@@ -53,22 +53,40 @@ const addition = {
   slug: 'little-addition',
   ref: 'Iu_gVbpGQdluYQQrvyxF0y2N4CcQTjIg',
   title: 'Little addition',
-  intro: 'Count the fun pictures and tap the right number! Add numbers from 1 to 5, with sums up to 10.',
+  intro: 'Count the fun pictures and tap the right number! Add numbers from 1 to 5, or flip the switch for parts up to 10.',
   size: 8,
   // The game is untimed and counts no mistakes; a deck must still say both.
   cardSeconds: 120,
   mistakeSeconds: 0,
 };
 
-const paths: Record<string, string> = { 'times-tables': '/', [addition.slug]: '/addition' };
+// The shared ref of the `big-addition` stream on problemsapi.com
+// (revision 1, program_hash e9d91a7082b675e31e05d694a54fe7cbfbd10d4910cc27e8d58a855e2c6c9b01):
+// both addends from 1 to 10, sums up to 20, four distinct choices from 1 to 20.
+const additionUpToTen = {
+  slug: 'big-addition',
+  ref: '2pu-tl-DZsXW8YSwduagZwchQtMKFuD_',
+  title: 'Little addition (up to 10)',
+  intro: 'Count the fun pictures and tap the right number! Add numbers from 1 to 10, with sums up to 20.',
+  size: 8,
+  cardSeconds: 120,
+  mistakeSeconds: 0,
+};
+
+const paths: Record<string, string> = {
+  'times-tables': '/',
+  [addition.slug]: '/addition',
+  [additionUpToTen.slug]: '/addition',
+};
 
 export const app = flashcards(
-  [...paces.flatMap((p) => [p.racing, p.learning]), addition],
+  [...paces.flatMap((p) => [p.racing, p.learning]), addition, additionUpToTen],
   (d) => paths[d.slug] ?? `/d/${encodeURIComponent(d.slug)}`,
 );
 
 export const [timesTables] = app.decks;
 export const littleAddition = at(addition.slug);
+export const bigAddition = at(additionUpToTen.slug);
 
 type Pace = 'racing' | 'learning';
 type Paced = { pace: Pace; twin: DeckSpec; others: DeckSpec[] };

@@ -12,8 +12,8 @@ import { type Card, type DeckView, LearnerChecked, LearnerPull, Pull } from 'fla
 
 import ThingArt from '@/app/addition/ThingArt';
 import { rightMessage, tryAgainMessage } from '@/lib/addition/feedback';
-import { type AdditionProblem, parseAdditionCard } from '@/lib/addition/parse';
-import { countLabel, pairForCard, type Thing } from '@/lib/addition/things';
+import { type AddendCap, type AdditionProblem, parseAdditionCard } from '@/lib/addition/parse';
+import { countLabel, doneCharacters, pairForCard, type Thing } from '@/lib/addition/things';
 
 type ReadyCard = {
   card: Card;
@@ -22,7 +22,7 @@ type ReadyCard = {
   rightThing: Thing;
 };
 
-type Loaded = { pull: Pull; cards: ReadyCard[] };
+type Loaded = { pull: Pull; cards: ReadyCard[]; maxAddend: AddendCap };
 
 type Feedback =
   | { kind: 'right'; choice: number; attempt: number; message: string }
@@ -46,19 +46,46 @@ const SPARKLES = [
   { x: '35px', y: '-65px', color: '#facc15' },
 ] as const;
 
-async function cardsFor(pull: Pull): Promise<Loaded> {
+async function cardsFor(pull: Pull, maxAddend: AddendCap): Promise<Loaded> {
   const { questions } = await post(LearnerPull, `${pull.apiUrl}/learner/pull`, { token: pull.token }, pull.publishableKey);
   if (questions.length === 0) throw new Error(BAD_DECK_MESSAGE);
   const cards: ReadyCard[] = questions.map((card, index) => {
-    const parsed = parseAdditionCard(card);
+    const parsed = parseAdditionCard(card, maxAddend);
     if (!parsed.ok) {
-      console.error(`little-addition card ${card.id}: ${parsed.reason}`);
+      console.error(`addition (${maxAddend}) card ${card.id}: ${parsed.reason}`);
       throw new Error(BAD_DECK_MESSAGE);
     }
     const [leftThing, rightThing] = pairForCard(card.id, index);
     return { card, problem: parsed.problem, leftThing, rightThing };
   });
-  return { pull, cards };
+  return { pull, cards, maxAddend };
+}
+
+function ModeSwitch({
+  checked,
+  disabled,
+  onToggle,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className={`mode-switch ${checked ? 'is-on' : ''}`}
+      data-testid="up-to-ten-switch"
+      disabled={disabled}
+      onClick={onToggle}
+    >
+      <span className="mode-switch-track" aria-hidden="true">
+        <span className="mode-switch-thumb" />
+      </span>
+      <span className="mode-switch-label">Parts up to 10</span>
+    </button>
+  );
 }
 
 function CountingGroup({
@@ -113,8 +140,16 @@ function CountingGroup({
   );
 }
 
-export default function Addition({ deck, firstPull }: { deck: DeckView; firstPull: Promise<Pull | null> }) {
-  const newDeck = async () => cardsFor(await post(Pull, '/api/deck', { deck: deck.slug }));
+export default function Addition({
+  deck,
+  bigDeck,
+  firstPull,
+}: {
+  deck: DeckView;
+  bigDeck: DeckView;
+  firstPull: Promise<Pull | null>;
+}) {
+  const [upToTen, setUpToTen] = useState(false);
   const [stage, setStage] = useState<Stage>('idle');
   const [pull, setPull] = useState<Pull | null>(null);
   const [cards, setCards] = useState<ReadyCard[]>([]);
@@ -126,14 +161,21 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
   const [wrongCount, setWrongCount] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [countedKeys, setCountedKeys] = useState<string[]>([]);
+  const [doneCountedKeys, setDoneCountedKeys] = useState<string[]>([]);
 
-  const upcoming = useRef<Promise<Loaded> | null>(null);
+  const upcoming = useRef<{ slug: string; promise: Promise<Loaded> } | null>(null);
+  const playing = useRef<{ targetDeck: DeckView; maxAddend: AddendCap }>({ targetDeck: deck, maxAddend: 5 });
   const usedFirst = useRef(false);
   const inFlight = useRef(false);
   const nextButton = useRef<HTMLButtonElement>(null);
 
+  const activeDeck = upToTen ? bigDeck : deck;
+  const activeMaxAddend: AddendCap = upToTen ? 10 : 5;
   const current = stage === 'card' ? cards[at] ?? null : null;
   const solved = feedback?.kind === 'right';
+
+  const newDeck = async (targetDeck: DeckView, maxAddend: AddendCap) =>
+    cardsFor(await post(Pull, '/api/deck', { deck: targetDeck.slug }), maxAddend);
 
   useEffect(() => {
     if (solved) nextButton.current?.focus({ preventScroll: true });
@@ -148,26 +190,34 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
     setProblem('');
   }
 
-  async function nextDeck(): Promise<Loaded> {
+  async function nextDeck(targetDeck: DeckView, maxAddend: AddendCap): Promise<Loaded> {
     const ready = upcoming.current;
     upcoming.current = null;
-    if (ready) return ready.catch(newDeck);
-    if (usedFirst.current) return newDeck();
-    usedFirst.current = true;
-    const made = await firstPull;
-    return made ? cardsFor(made) : newDeck();
+    if (ready && ready.slug === targetDeck.slug) {
+      return ready.promise.catch(() => newDeck(targetDeck, maxAddend));
+    }
+    if (targetDeck.slug === deck.slug && !usedFirst.current) {
+      usedFirst.current = true;
+      const made = await firstPull;
+      return made ? cardsFor(made, 5) : newDeck(deck, 5);
+    }
+    return newDeck(targetDeck, maxAddend);
   }
 
   async function start() {
+    const targetDeck = activeDeck;
+    const targetMaxAddend = activeMaxAddend;
+    playing.current = { targetDeck, maxAddend: targetMaxAddend };
     setProblem('');
     setBusy(true);
     setStage('loading');
     try {
-      const loaded = await nextDeck();
+      const loaded = await nextDeck(targetDeck, targetMaxAddend);
       window.scrollTo(0, 0);
       setPull(loaded.pull);
       setCards(loaded.cards);
       setAt(0);
+      setDoneCountedKeys([]);
       resetCardState();
       setStage('card');
     } catch (e) {
@@ -226,16 +276,19 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
     if (!current || !solved) return;
     const nextIndex = at + 1;
     if (nextIndex >= PREFETCH_AT && !upcoming.current) {
-      const loading = newDeck();
-      loading.catch(() => {
-        if (upcoming.current === loading) upcoming.current = null;
+      const { targetDeck, maxAddend } = playing.current;
+      const promise = newDeck(targetDeck, maxAddend);
+      const entry = { slug: targetDeck.slug, promise };
+      promise.catch(() => {
+        if (upcoming.current === entry) upcoming.current = null;
       });
-      upcoming.current = loading;
+      upcoming.current = entry;
     }
     if (nextIndex < cards.length) {
       setAt(nextIndex);
       resetCardState();
     } else {
+      setDoneCountedKeys([]);
       setStage('done');
     }
   }
@@ -243,6 +296,18 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
   function toggleThing(key: string) {
     setCountedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   }
+
+  function toggleDoneCharacter(key: string) {
+    setDoneCountedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  }
+
+  const celebrationFriends = stage === 'done' ? doneCharacters(cards.length) : [];
+  const doneHint =
+    doneCountedKeys.length === 0
+      ? 'Tap each dancing friend to count them!'
+      : doneCountedKeys.length < cards.length
+        ? `You counted ${doneCountedKeys.length} of ${cards.length}! Keep tapping!`
+        : `You counted all ${cards.length} dancing friends!`;
 
   return (
     <>
@@ -253,10 +318,17 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
             <span className="welcome-plus">+</span>
             <ThingArt kind="unicorn" className="welcome-svg" />
           </div>
-          <button className="primary big-cta" onClick={() => void start()} disabled={busy}>
-            {stage === 'loading' ? 'Getting your puzzles…' : "Let's play!"}
-          </button>
-          <p className="hint">8 playful puzzles, no timer — take all the time you need!</p>
+          <div className="play-controls">
+            <button className="primary big-cta" onClick={() => void start()} disabled={busy}>
+              {stage === 'loading' ? 'Getting your puzzles…' : "Let's play!"}
+            </button>
+            <ModeSwitch checked={upToTen} disabled={busy} onToggle={() => setUpToTen((v) => !v)} />
+          </div>
+          <p className="hint" data-testid="mode-hint">
+            {upToTen
+              ? '8 playful puzzles with parts up to 10 (totals up to 20), no timer — take all the time you need!'
+              : '8 playful puzzles with parts up to 5 (totals up to 10), no timer — take all the time you need!'}
+          </p>
         </section>
       )}
 
@@ -316,7 +388,7 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
 
           <div
             key={feedback?.kind === 'wrong' ? `nudge-${attempt}` : 'steady'}
-            className={`counting-stage ${feedback?.kind === 'wrong' ? 'is-nudge' : ''}`}
+            className={`counting-stage ${current.problem.left > 5 || current.problem.right > 5 ? 'is-large-count' : ''} ${feedback?.kind === 'wrong' ? 'is-nudge' : ''}`}
             data-testid="counting-stage"
           >
             <CountingGroup
@@ -386,7 +458,7 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
 
               {solved && (
                 <button ref={nextButton} className="primary big-cta next-btn" onClick={advance}>
-                  {at + 1 < cards.length ? 'Next puzzle' : 'See my stars!'}
+                  {at + 1 < cards.length ? 'Next puzzle' : 'See my friends!'}
                 </button>
               )}
             </div>
@@ -396,19 +468,41 @@ export default function Addition({ deck, firstPull }: { deck: DeckView; firstPul
 
       {stage === 'done' && (
         <section className="panel addition-panel done-panel" data-testid="done-panel">
-          <div className="done-stars" aria-hidden="true">
-            {Array.from({ length: cards.length }, (_, i) => (
-              <span key={i} className="done-star" style={{ '--i': i } as CSSProperties}>
-                ★
-              </span>
-            ))}
+          <div className="done-characters" data-testid="done-characters" role="group" aria-label="Tap each dancing character to count">
+            {celebrationFriends.map((thing, i) => {
+              const key = `done-${i}`;
+              const order = doneCountedKeys.indexOf(key) + 1;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={`thing-btn done-character is-dancing ${order > 0 ? 'is-counted' : ''}`}
+                  style={{ '--i': i } as CSSProperties}
+                  onClick={() => toggleDoneCharacter(key)}
+                  aria-pressed={order > 0}
+                  aria-label={`${thing.singular} ${i + 1}${order > 0 ? `, counted ${order}` : ''}`}
+                  data-testid={`done-character-${i}`}
+                  data-thing={thing.id}
+                >
+                  <ThingArt kind={thing.id} className="thing-svg" />
+                  {order > 0 && (
+                    <span className="count-dot" aria-hidden="true">
+                      {order}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
           <p className="score">Hooray! You solved all {cards.length} puzzles!</p>
-          <p className="hint">Every star is yours. Want to count some more fun things?</p>
-          <div className="row">
+          <p className="hint" data-testid="done-count-hint" role="status">
+            {doneHint}
+          </p>
+          <div className="play-controls">
             <button className="primary big-cta" onClick={() => void start()} disabled={busy}>
               Play again
             </button>
+            <ModeSwitch checked={upToTen} disabled={busy} onToggle={() => setUpToTen((v) => !v)} />
           </div>
         </section>
       )}

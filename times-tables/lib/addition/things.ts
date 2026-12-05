@@ -59,3 +59,9 @@ export function pairForCard(cardId: string, cardIndex: number): [Thing, Thing] {
   const rightIndex = (leftIndex + offset) % n;
   return [THINGS[leftIndex], THINGS[rightIndex]];
 }
+
+// Dancing celebration characters shown at the end of a round so the child can
+// tap and count one character for every puzzle solved.
+export function doneCharacters(count: number): Thing[] {
+  return Array.from({ length: count }, (_, i) => THINGS[i % THINGS.length]);
+}
