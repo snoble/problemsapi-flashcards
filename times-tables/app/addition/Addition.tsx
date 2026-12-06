@@ -301,6 +301,11 @@ export default function Addition({
     setDoneCountedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   }
 
+  function toggleMode() {
+    setUpToTen((v) => !v);
+    setProblem('');
+  }
+
   const celebrationFriends = stage === 'done' ? doneCharacters(cards.length) : [];
   const doneHint =
     doneCountedKeys.length === 0
@@ -322,7 +327,7 @@ export default function Addition({
             <button className="primary big-cta" onClick={() => void start()} disabled={busy}>
               {stage === 'loading' ? 'Getting your puzzles…' : "Let's play!"}
             </button>
-            <ModeSwitch checked={upToTen} disabled={busy} onToggle={() => setUpToTen((v) => !v)} />
+            <ModeSwitch checked={upToTen} disabled={busy} onToggle={toggleMode} />
           </div>
           <p className="hint" data-testid="mode-hint">
             {upToTen
@@ -502,7 +507,7 @@ export default function Addition({
             <button className="primary big-cta" onClick={() => void start()} disabled={busy}>
               Play again
             </button>
-            <ModeSwitch checked={upToTen} disabled={busy} onToggle={() => setUpToTen((v) => !v)} />
+            <ModeSwitch checked={upToTen} disabled={busy} onToggle={toggleMode} />
           </div>
         </section>
       )}

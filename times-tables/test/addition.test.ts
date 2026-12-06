@@ -108,8 +108,8 @@ test('parseAdditionCard accepts exact number cards and refuses non-number cards 
 test('property: parseAdditionPrompt accepts iff the prompt matches the anchored grammar with 4 distinct choices in 1..2*cap containing left+right', () => {
   const rand = mulberry32(20261204);
   const modes: readonly { cap: AddendCap; maxChoice: number; trials: number }[] = [
-    { cap: MAX_ADDEND, maxChoice: MAX_CHOICE, trials: 6 },
-    { cap: BIG_MAX_ADDEND, maxChoice: BIG_MAX_CHOICE, trials: 3 },
+    { cap: MAX_ADDEND, maxChoice: MAX_CHOICE, trials: 8 },
+    { cap: BIG_MAX_ADDEND, maxChoice: BIG_MAX_CHOICE, trials: 4 },
   ];
 
   for (const { cap, maxChoice, trials } of modes) {

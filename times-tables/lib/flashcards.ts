@@ -5,11 +5,15 @@
 // others at /d/<slug>.
 //
 // Little addition plays at /addition: eight untimed multiple-choice cards
-// for 4-year-olds, with addends from 1 to 5 and sums up to 10. The Problems
-// API checks single whole-number answers and has no multiple-choice type, so
-// the deck's stream writes each problem as `a+b` with its choices (the right
-// sum and three other numbers from 1 to 10), like
+// for 4-year-olds. By default addends run from 1 to 5 (totals up to 10); a
+// switch next to the play button raises addends to 1 to 10 (totals up to 20).
+// The Problems API checks single whole-number answers and has no
+// multiple-choice type, so each addition stream writes each problem as `a+b`
+// with four distinct choices (the right sum and three other whole numbers in
+// range), like
 //   "3+4 (choices: 5, 7, 8, 10)"
+// or
+//   "7+8 (choices: 12, 15, 16, 19)"
 // and every choice the child taps is sent to POST /learner/check.
 import 'server-only';
 

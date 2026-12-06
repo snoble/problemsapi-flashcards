@@ -26,8 +26,9 @@
   }
 }
 
-/* Keep active play tight inside the viewport with no bottom scroll pad. */
-main:has(.addition-panel.deck) {
+/* Keep active play and the end celebration tight inside the viewport with no bottom scroll pad. */
+main:has(.addition-panel.deck),
+main:has(.addition-panel.done-panel) {
   padding: 8px 14px 12px;
 }
 
@@ -242,8 +243,9 @@ main:has(.addition-panel.deck) {
   max-width: 196px;
 }
 
-/* Groups of 6..10 arrange cleanly into five-across rows (like a ten-frame)
-   while keeping every countable picture a full 44x44 tap target. */
+/* Groups of 6..10 wrap cleanly (up to five across on wide screens, fewer per
+   row on narrow portrait phones) while keeping every countable picture a full
+   44x44 tap target. */
 .counting-stage.is-large-count .thing-cluster {
   max-width: 244px;
   gap: 4px;
@@ -597,18 +599,37 @@ main:has(.addition-panel.deck) {
 }
 
 /* Short screens (e.g. 375x667, 360x640): compact vertical rhythm so solved
-   cards and two-line try-again prompts never push past the fold. */
+   cards, two-line try-again prompts, and the end celebration never push past
+   the fold. */
 @media (max-height: 700px) {
-  main:has(.addition-panel.deck) {
+  main:has(.addition-panel.deck),
+  main:has(.addition-panel.done-panel) {
     padding: 4px 10px 8px;
   }
-  main:has(.addition-panel.deck) .brand {
+  main:has(.addition-panel.deck) .brand,
+  main:has(.addition-panel.done-panel) .brand {
     font-size: 13px;
     line-height: 1.3;
   }
-  .addition-panel.deck {
+  main:has(.addition-panel.done-panel) .intro {
+    display: none;
+  }
+  .addition-panel.deck,
+  .addition-panel.done-panel {
     padding: 10px 12px 12px;
     margin-top: 4px;
+  }
+  .done-characters {
+    grid-template-columns: repeat(4, 48px);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .done-character {
+    width: 48px;
+    height: 48px;
+  }
+  .done-panel .play-controls {
+    margin-top: 10px;
   }
   .progress-head {
     flex-direction: row;
@@ -647,8 +668,9 @@ main:has(.addition-panel.deck) {
     height: 38px;
   }
   .count-dot {
-    width: 18px;
+    min-width: 18px;
     height: 18px;
+    padding: 0 4px;
     font-size: 11px;
   }
   .group-number {
@@ -679,9 +701,28 @@ main:has(.addition-panel.deck) {
    the full puzzle, counting groups, choices, feedback and Next button fit in
    one screen with zero scrolling. */
 @media (max-height: 500px) and (orientation: landscape) {
-  main:has(.addition-panel.deck) {
+  main:has(.addition-panel.deck),
+  main:has(.addition-panel.done-panel) {
     max-width: 780px;
     padding: 4px 12px 6px;
+  }
+  .addition-panel.done-panel {
+    padding: 12px 14px 14px;
+  }
+  .done-characters {
+    grid-template-columns: repeat(8, 48px);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .done-character {
+    width: 48px;
+    height: 48px;
+  }
+  .done-panel .hint {
+    margin: 6px 0 0;
+  }
+  .done-panel .play-controls {
+    margin-top: 10px;
   }
   .addition-panel.deck {
     display: grid;
