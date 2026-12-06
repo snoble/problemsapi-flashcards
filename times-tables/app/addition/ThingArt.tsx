@@ -1,10 +1,41 @@
-import type { ThingId } from '@/lib/addition/things';
+import { pixelIndex, type ThingArtSpec } from '@/lib/addition/things';
 
-export default function ThingArt({ kind, className }: { kind: ThingId; className?: string }) {
+export default function ThingArt({ art, className }: { art: ThingArtSpec; className?: string }) {
+  if (art.kind === 'pixel') {
+    const rects: { key: string; x: number; y: number; fill: string }[] = [];
+    for (let y = 0; y < art.grid.length; y += 1) {
+      const row = art.grid[y];
+      for (let x = 0; x < row.length; x += 1) {
+        const ch = row[x];
+        if (ch === '.') continue;
+        const idx = pixelIndex(ch);
+        if (idx >= 0 && idx < art.palette.length) {
+          rects.push({ key: `${x}-${y}`, x: x * 4, y: y * 4, fill: art.palette[idx] });
+        }
+      }
+    }
+    return (
+      <svg
+        viewBox="0 0 64 64"
+        className={className}
+        shapeRendering="crispEdges"
+        data-art="pixel"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {rects.map((r) => (
+          <rect key={r.key} x={r.x} y={r.y} width={4} height={4} fill={r.fill} />
+        ))}
+      </svg>
+    );
+  }
+
+  const kind = art.id;
   return (
     <svg
       viewBox="0 0 64 64"
       className={className}
+      data-art="builtin"
       aria-hidden="true"
       focusable="false"
     >

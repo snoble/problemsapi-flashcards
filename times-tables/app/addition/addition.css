@@ -122,6 +122,44 @@ main:has(.addition-panel.done-panel) {
   white-space: nowrap;
 }
 
+.icon-pack-bar {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-pack-status,
+.icon-pack-notice {
+  margin: 0;
+  max-width: 100%;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.icon-pack-notice {
+  color: var(--kid-try);
+}
+
+.icon-pack-link {
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.icon-pack-link:hover {
+  color: var(--ink);
+}
+
 .card-top {
   display: flex;
   flex-direction: column;
@@ -323,9 +361,14 @@ main:has(.addition-panel.done-panel) {
 
 .group-caption {
   margin: 0;
+  max-width: 100%;
   font-size: 15px;
+  line-height: 1.15;
   color: var(--muted);
   font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .choices-grid {
@@ -602,10 +645,12 @@ main:has(.addition-panel.done-panel) {
    cards, two-line try-again prompts, and the end celebration never push past
    the fold. */
 @media (max-height: 700px) {
+  main:has(.addition-panel.welcome-panel),
   main:has(.addition-panel.deck),
   main:has(.addition-panel.done-panel) {
     padding: 4px 10px 8px;
   }
+  main:has(.addition-panel.welcome-panel) .brand,
   main:has(.addition-panel.deck) .brand,
   main:has(.addition-panel.done-panel) .brand {
     font-size: 13px;
@@ -614,10 +659,18 @@ main:has(.addition-panel.done-panel) {
   main:has(.addition-panel.done-panel) .intro {
     display: none;
   }
+  .addition-panel.welcome-panel,
   .addition-panel.deck,
   .addition-panel.done-panel {
     padding: 10px 12px 12px;
     margin-top: 4px;
+  }
+  .welcome-art {
+    margin-bottom: 10px;
+  }
+  .welcome-svg {
+    width: 52px;
+    height: 52px;
   }
   .done-characters {
     grid-template-columns: repeat(4, 48px);
@@ -701,10 +754,51 @@ main:has(.addition-panel.done-panel) {
    the full puzzle, counting groups, choices, feedback and Next button fit in
    one screen with zero scrolling. */
 @media (max-height: 500px) and (orientation: landscape) {
+  main:has(.addition-panel.welcome-panel),
   main:has(.addition-panel.deck),
   main:has(.addition-panel.done-panel) {
     max-width: 780px;
     padding: 4px 12px 6px;
+  }
+  main:has(.addition-panel.welcome-panel) .intro {
+    display: none;
+  }
+  main:has(.addition-panel.welcome-panel) h1 {
+    font-size: 20px;
+    margin: 2px 0 4px;
+  }
+  .addition-panel.welcome-panel {
+    padding: 8px 14px 10px;
+    margin-top: 4px;
+  }
+  .welcome-art {
+    margin-bottom: 6px;
+    gap: 10px;
+  }
+  .welcome-svg {
+    width: 44px;
+    height: 44px;
+  }
+  .welcome-plus {
+    font-size: 28px;
+  }
+  .welcome-panel .big-cta {
+    font-size: 17px;
+    padding: 10px 22px;
+  }
+  .welcome-panel .hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+  }
+  .icon-pack-bar {
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .icon-pack-status,
+  .icon-pack-notice,
+  .icon-pack-link {
+    font-size: 13px;
+    line-height: 1.25;
   }
   .addition-panel.done-panel {
     padding: 12px 14px 14px;
@@ -726,9 +820,9 @@ main:has(.addition-panel.done-panel) {
   }
   .addition-panel.deck {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
-    column-gap: 16px;
+    column-gap: 12px;
     row-gap: 8px;
     align-items: center;
     padding: 8px 14px 10px;
@@ -750,10 +844,14 @@ main:has(.addition-panel.done-panel) {
     font-size: 34px;
   }
   .counting-stage {
+    gap: 6px;
     margin: 0;
     padding: 4px 2px;
     border-top: 0;
     border-bottom: 0;
+  }
+  .stage-plus {
+    font-size: 30px;
   }
   .thing-cluster {
     min-height: 82px;
@@ -762,6 +860,13 @@ main:has(.addition-panel.done-panel) {
   .counting-stage.is-large-count .thing-cluster {
     gap: 2px;
     max-width: 188px;
+  }
+  .group-caption {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .card-controls {
     display: flex;

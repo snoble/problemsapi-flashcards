@@ -14,7 +14,18 @@ import {
   parseAdditionCard,
   parseAdditionPrompt,
 } from '../lib/addition/parse.ts';
-import { countLabel, doneCharacters, pairForCard, THINGS } from '../lib/addition/things.ts';
+import {
+  COUNTABLE_ICON_PACK_TYPE,
+  countLabel,
+  doneCharacters,
+  formatPackName,
+  GrantedIconPack,
+  pairForCard,
+  parseCustomIconPack,
+  pixelIndex,
+  THINGS,
+  welcomePair,
+} from '../lib/addition/things.ts';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -190,4 +201,120 @@ test('feedback messages celebrate right answers and always prompt to try again o
     assert.match(prompt, /try again/i);
   }
   assert.notEqual(prompts[0], prompts[1]);
+});
+
+function makeGrid(fill = '0', rows = 16, cols = 16): string[] {
+  const edge = '.'.repeat(cols);
+  const mid = cols >= 4 ? `..${fill.repeat(cols - 4)}..` : fill.repeat(cols);
+  return Array.from({ length: rows }, (_, y) => (y < 2 || y >= rows - 2 ? edge : mid));
+}
+
+function validCustomPackPayload() {
+  return {
+    items: [
+      { singular: 'rocket', plural: 'rockets', palette: ['#E15B3E', '#F4C95D', '#2D3A4B', '#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888', '#999999'], grid: makeGrid('b') },
+      { singular: 'planet', plural: 'planets', palette: ['#4A90D9', '#8EC5FC', '#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888', '#AAAAAA'], grid: makeGrid('A') },
+      { singular: 'robot', plural: 'robots', palette: ['#6C7A89', '#45D09E'], grid: makeGrid('0') },
+      { singular: 'star', plural: 'stars', palette: ['#F5B700', '#FFF1A8'], grid: makeGrid('1') },
+      { singular: 'comet', plural: 'comets', palette: ['#7F5AF0', '#2CB67D'], grid: makeGrid('0') },
+      { singular: 'alien', plural: 'aliens', palette: ['#38B000', '#1B4332'], grid: makeGrid('1') },
+    ],
+  };
+}
+
+test('parseCustomIconPack validates builtin:countable-icon-pack@1 payloads and pairs custom countable things', () => {
+  assert.equal(pixelIndex('0'), 0);
+  assert.equal(pixelIndex('9'), 9);
+  assert.equal(pixelIndex('a'), 10);
+  assert.equal(pixelIndex('B'), 11);
+  assert.equal(pixelIndex('z'), -1);
+
+  const valid = parseCustomIconPack(validCustomPackPayload());
+  assert.ok(valid.ok);
+  assert.equal(valid.things.length, 6);
+  assert.equal(valid.things[0].art.kind, 'pixel');
+
+  const [wLeft, wRight] = welcomePair(valid.things);
+  assert.equal(wLeft.singular, 'rocket');
+  assert.equal(wRight.singular, 'planet');
+  const [defaultLeft, defaultRight] = welcomePair([valid.things[0]]);
+  assert.equal(defaultLeft.id, 'cookie');
+  assert.equal(defaultRight.id, 'unicorn');
+
+  const [c0Left, c0Right] = pairForCard('1-0', 0, valid.things);
+  assert.equal(c0Left.singular, 'rocket');
+  assert.equal(c0Right.singular, 'planet');
+  for (let i = 1; i < 8; i += 1) {
+    const [left, right] = pairForCard(`custom-${i}`, i, valid.things);
+    assert.notEqual(left.id, right.id);
+    assert.equal(left.art.kind, 'pixel');
+    assert.equal(right.art.kind, 'pixel');
+  }
+
+  const customDone = doneCharacters(8, valid.things);
+  assert.equal(customDone.length, 8);
+  assert.equal(customDone[0].singular, 'rocket');
+  assert.equal(customDone[6].singular, 'rocket');
+
+  // GrantedIconPack accepts exact type_ref + resource name and rejects mismatched type_ref.
+  assert.equal(formatPackName('space-icons'), 'space icons');
+  assert.equal(formatPackName('ocean_friends'), 'ocean friends');
+  assert.equal(formatPackName('---'), 'custom pictures');
+  assert.equal(
+    GrantedIconPack.safeParse({
+      token: 'tok',
+      resource: 'space-icons',
+      type_ref: COUNTABLE_ICON_PACK_TYPE,
+      schema_hash: 's1-0123456789abcdef',
+      payload: validCustomPackPayload(),
+    }).success,
+    true,
+  );
+  assert.equal(
+    GrantedIconPack.safeParse({
+      token: 'tok',
+      resource: 'space-icons',
+      type_ref: 'user:other/type@1',
+      schema_hash: 's1-0123456789abcdef',
+      payload: {},
+    }).success,
+    false,
+  );
+
+  // Code-point name length matches Bosatsu's length_String (24 emoji = 24 code points / 48 UTF-16 units).
+  const emojiOk = validCustomPackPayload();
+  emojiOk.items[0].singular = '🚀'.repeat(24);
+  emojiOk.items[0].plural = '🚀'.repeat(28);
+  assert.equal(parseCustomIconPack(emojiOk).ok, true);
+  const emojiTooLong = validCustomPackPayload();
+  emojiTooLong.items[0].singular = '🚀'.repeat(25);
+  assert.equal(parseCustomIconPack(emojiTooLong).ok, false);
+
+  // Reject malformed packs: too few items, blank name, bad color, bad grid size, out-of-range pixel, sparse icon.
+  assert.equal(parseCustomIconPack({ items: validCustomPackPayload().items.slice(0, 5) }).ok, false);
+  const blankName = validCustomPackPayload();
+  blankName.items[0].singular = '   ';
+  assert.equal(parseCustomIconPack(blankName).ok, false);
+  const unicodeServerBlank = validCustomPackPayload();
+  unicodeServerBlank.items[0].plural = '\u00a0\u2007\u2009\u202f\u3000';
+  assert.equal(parseCustomIconPack(unicodeServerBlank).ok, false);
+  // U+2003 (em space) is not in MathStreams/ResourceTypes::is_space, so client matches server parity.
+  const emSpaceName = validCustomPackPayload();
+  emSpaceName.items[0].singular = '\u2003';
+  assert.equal(parseCustomIconPack(emSpaceName).ok, true);
+  const badColor = validCustomPackPayload();
+  badColor.items[0].palette[0] = 'red';
+  assert.equal(parseCustomIconPack(badColor).ok, false);
+  const badGrid = validCustomPackPayload();
+  badGrid.items[0].grid = makeGrid('0', 15, 16);
+  assert.equal(parseCustomIconPack(badGrid).ok, false);
+  const outOfRange = validCustomPackPayload();
+  outOfRange.items[2].grid = makeGrid('5');
+  assert.equal(parseCustomIconPack(outOfRange).ok, false);
+  const sparse = validCustomPackPayload();
+  sparse.items[2].grid = [
+    '0...............',
+    ...Array.from({ length: 15 }, () => '................'),
+  ];
+  assert.equal(parseCustomIconPack(sparse).ok, false);
 });
