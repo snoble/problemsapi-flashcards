@@ -1,8 +1,6 @@
-/* Kid-friendly addition flashcards styling.
-   Boxes earn their place (docs/design/boxes.md):
-   - .panel from flashcards-core is the single working-surface box (reason 3).
-   - Inside .panel, structure comes from type, spacing, alignment, and a light
-     divider rule — never nested bordered cards or shadows on static content. */
+/* Boxes earn their place (docs/design/boxes.md): .panel is the only box around content.
+   Inside it only controls have borders; structure comes from type, spacing, alignment and a
+   divider rule. */
 
 :root {
   --kid-accent: #e05a2b;
@@ -237,7 +235,6 @@ main:has(.addition-panel.done-panel) {
   animation: sparkle-fly 760ms cubic-bezier(0.16, 0.9, 0.32, 1) forwards;
 }
 
-/* Two countable groups separated by generous space and a bold +, no boxes. */
 .counting-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -281,9 +278,8 @@ main:has(.addition-panel.done-panel) {
   max-width: 196px;
 }
 
-/* Groups of 6..10 wrap cleanly (up to five across on wide screens, fewer per
-   row on narrow portrait phones) while keeping every countable picture a full
-   44x44 tap target. */
+/* Groups of 6 to 10 wrap, up to five across, while every picture stays a full 44x44 tap
+   target. */
 .counting-stage.is-large-count .thing-cluster {
   max-width: 244px;
   gap: 4px;
@@ -588,8 +584,8 @@ main:has(.addition-panel.done-panel) {
   }
 }
 
-/* Narrow phones: keep all 4 choices on one finger-friendly row and scale icons
-   so the entire card (including feedback and Next puzzle) fits without scroll. */
+/* Narrow phones: all 4 choices stay on one row, and the entire card (feedback and Next
+   puzzle included) fits without scrolling. */
 @media (max-width: 520px) {
   .addition-panel.deck {
     padding: 12px 12px 14px;
@@ -641,9 +637,8 @@ main:has(.addition-panel.done-panel) {
   }
 }
 
-/* Short screens (e.g. 375x667, 360x640): compact vertical rhythm so solved
-   cards, two-line try-again prompts, and the end celebration never push past
-   the fold. */
+/* Short screens such as 375x667 and 360x640: solved cards, two-line try-again prompts and
+   the end celebration stay above the fold. */
 @media (max-height: 700px) {
   main:has(.addition-panel.welcome-panel),
   main:has(.addition-panel.deck),
@@ -750,9 +745,8 @@ main:has(.addition-panel.done-panel) {
   }
 }
 
-/* Phone landscape (e.g. 844x390, 667x375): two-column stage beside choices so
-   the full puzzle, counting groups, choices, feedback and Next button fit in
-   one screen with zero scrolling. */
+/* Phone landscape such as 844x390 and 667x375: two columns, so the whole puzzle fits in one
+   screen without scrolling. */
 @media (max-height: 500px) and (orientation: landscape) {
   main:has(.addition-panel.welcome-panel),
   main:has(.addition-panel.deck),

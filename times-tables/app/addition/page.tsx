@@ -20,7 +20,6 @@ function tryLearnerAccess() {
   }
 }
 
-// /addition: little addition, a game of its own beside the times tables.
 export default async function AdditionPage() {
   // Each visit makes its own first deck.
   await connection();

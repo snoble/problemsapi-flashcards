@@ -7,8 +7,6 @@ import { type DeckSpec, DeckView, secondsWord } from 'flashcards-core/schemas';
 import Tables from '@/app/Tables';
 import { app, pacing } from '@/lib/flashcards';
 
-// A deck's page: links to the other games at its pace after the brand, and
-// a link to the same game at the other pace above the deck.
 export default function TablesPage({ deck }: { deck: DeckSpec }) {
   const { pace, twin, others } = pacing(deck);
   return (

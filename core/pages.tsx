@@ -1,5 +1,3 @@
-// The pages every flashcards app shares: a deck's page around the app's own
-// flashcards, an invite link, and the not-found pages.
 import 'server-only';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -13,7 +11,6 @@ import { type DeckView, inviteId } from './schemas';
 
 export const deckMetadata = (deck: DeckView): Metadata => ({ title: `${deck.title} flashcards`, description: deck.intro });
 
-// "Built on the Problems API", and whatever links an app adds after it.
 export const Brand = ({ children }: { children?: ReactNode }) => (
   <p className="brand">
     Built on the <a href="https://problemsapi.com">Problems API</a>
@@ -21,7 +18,6 @@ export const Brand = ({ children }: { children?: ReactNode }) => (
   </p>
 );
 
-// A deck's page: its title and intro above the app's flashcards.
 export function DeckPage({ deck, brand, children }: { deck: DeckView; brand?: ReactNode; children: ReactNode }) {
   return (
     <main>
@@ -35,8 +31,7 @@ export function DeckPage({ deck, brand, children }: { deck: DeckView; brand?: Re
   );
 }
 
-// /join/<id>: a board's invite link. A link that came with a stray
-// character after its id moves to the link itself.
+// An invite link with a stray character after its id moves to the link itself.
 export async function JoinPage({ app, id: segment }: { app: Flashcards; id: string }) {
   const id = inviteId(segment);
   if (id === null) notFound();

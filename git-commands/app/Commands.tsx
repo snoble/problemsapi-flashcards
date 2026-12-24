@@ -9,13 +9,9 @@ import { ANSWER_MAX } from '@/lib/typed';
 
 const Revealed = z.object({ answer: z.string() });
 
-// A typed command is taken as typed: no capitals, corrections or spelling marks.
 const asTyped = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, maxLength: ANSWER_MAX } as const;
 
-// Each card asks for a git or gh command. A learner who gives up is shown
-// the answer by this app's server, which holds the secret key. A right
-// answer puts up the next card at once, and the command just answered is
-// said under it.
+// The answer shown on giving up comes from this app's server, which holds the secret key.
 export default function Commands({ deck, firstPull }: { deck: DeckView; firstPull: Promise<Pull | null> }) {
   const play = useDeck(deck, firstPull);
   const answerOf = async (pull: Pull, card: Card) =>

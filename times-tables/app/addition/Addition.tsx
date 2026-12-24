@@ -1,12 +1,7 @@
 'use client';
 
-// Untimed, encouraging multiple-choice addition game for 4-year-olds.
-// Each card comes from a Problems API pull via POST /learner/pull; tapping a
-// choice checks it with POST /learner/check using the publishable key and
-// pull token. A wrong answer always animates playfully and shows a try-again
-// prompt so the child keeps trying until they pick the right number.
-// Optional custom countable icon packs are loaded once from POST /grants/read
-// using the app's publishable key and exact builtin:countable-icon-pack@1 check.
+// Untimed multiple-choice addition for 4-year-olds. A wrong answer never ends the turn: the
+// child keeps trying until they pick the right number.
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { fetchRetrying, post } from 'flashcards-core/request';
@@ -436,9 +431,7 @@ export default function Addition({
   async function choose(value: number) {
     if (!current || !pull || solved || inFlight.current) return;
     setProblem('');
-    // If the child taps a choice already marked wrong by the API on this card,
-    // replay the encouraging wiggle and try-again prompt without spending
-    // another /learner/check call.
+    // A choice the API already marked wrong on this card spends no further check.
     if (triedWrong.includes(value)) {
       const nextAttempt = attempt + 1;
       const nextWrong = wrongCount + 1;

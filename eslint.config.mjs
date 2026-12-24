@@ -9,7 +9,6 @@ const eslintConfig = defineConfig([
   { settings: { next: { rootDir: ["times-tables/", "git-commands/"] } } },
   // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Each app's build output:
     "**/.next/**",
     "**/out/**",
     "**/build/**",

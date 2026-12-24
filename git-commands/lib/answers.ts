@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { call } from 'flashcards-core/problemsapi';
 import type { DeckSpec } from 'flashcards-core/schemas';
 
-// A number question's answer as written; a text question's answer is its text.
 const Answered = z.discriminatedUnion('type', [
   z.object({ type: z.literal('number'), id: z.string(), answer_text: z.string() }).transform((q) => ({ id: q.id, answer: q.answer_text })),
   z.object({ type: z.literal('text'), id: z.string(), answer: z.string() }),

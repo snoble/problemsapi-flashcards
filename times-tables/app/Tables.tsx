@@ -4,7 +4,6 @@ import Deck, { AnswerBox, Mark, Moves, useDeck } from 'flashcards-core/Flashcard
 import type { Card, DeckView, Pull } from 'flashcards-core/schemas';
 import katex from 'katex';
 
-// The question's LaTeX, typeset with KaTeX, or its words when it has none.
 function Question({ card }: { card: Card }) {
   if (card.type === 'text' || card.latex == null)
     return (
@@ -22,9 +21,6 @@ function Question({ card }: { card: Card }) {
 const solved = (prompt: string, answer: string) =>
   prompt.includes('_') ? prompt.replace('_', answer) : `${prompt} ${answer}`;
 
-// Practice against the clock: the answer is typed on a number pad, and a
-// card never shows its answer. A right answer puts up the next card at
-// once, and the fact just answered is said under it.
 export default function Tables({ deck, firstPull }: { deck: DeckView; firstPull: Promise<Pull | null> }) {
   const play = useDeck(deck, firstPull);
   return (

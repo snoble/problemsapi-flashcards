@@ -20,8 +20,7 @@ export const json = <T extends z.core.$ZodType>(schema: T) =>
     encode: (value) => JSON.stringify(value),
   });
 
-// What the browser knows about a deck. The server also knows its stream's ref.
-// An app's decks may carry more, such as how their answers are given.
+// What the browser knows about a deck. Its stream's ref stays on the server.
 export const DeckView = z.object({
   slug: z.string().min(1).max(60),
   title: z.string().min(1).max(60),
@@ -71,14 +70,14 @@ export const NewScore = z.object({
   mistakes: z.int('Mistakes are a whole number.').min(0).max(1000),
 });
 
-// `key` names the pull to the app's own server; the browser reads and checks
-// the pull by its token.
-// What lets the browser see that a typed answer is right before sending it:
-// each card's answer as sha256(salt:answer) in hex, by question id. With so
-// few possible answers, a learner who digs into the page can work them out.
+// Lets the browser see that a typed answer is right before sending it: each card's answer
+// as sha256(salt:answer) in hex, by question id. With so few possible answers, a learner
+// who digs into the page can work them out.
 export const Fingerprints = z.object({ salt: z.string(), byQuestion: z.record(z.string(), z.string()) });
 export type Fingerprints = z.infer<typeof Fingerprints>;
 
+// `key` names the pull to the app's own server; the browser reads and checks the pull by
+// its token.
 export const Pull = z.object({
   key: z.string(),
   token: z.string(),

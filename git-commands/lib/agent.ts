@@ -28,7 +28,6 @@ const said = (value: Record<string, unknown>): CallToolResult => ({
   structuredContent: value,
 });
 
-// The deck a session names, refused in words the agent can pass on.
 function opened(session: string) {
   const parsed = SessionText.safeParse(session);
   const deck = parsed.success ? app.findDeck(parsed.data.deck) : null;

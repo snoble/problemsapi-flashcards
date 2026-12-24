@@ -1,6 +1,4 @@
-// The boards this browser has joined, the board picked for each deck and the
-// last player name, in localStorage. Where localStorage is unavailable they
-// last for the visit.
+// Kept in localStorage. Where it is unavailable, these last for the visit.
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
@@ -59,7 +57,6 @@ function subscribe(listener: () => void) {
 
 export const useSaved = (): Saved => useSyncExternalStore(subscribe, snapshot, () => nothing);
 
-// The joined boards of one deck, and the one picked for it.
 export function boardsOf({ boards, picks }: Saved, deck: string) {
   const mine = boards.filter((b) => b.deck === deck);
   return { boards: mine, picked: mine.find((b) => b.id === picks[deck])?.id ?? mine[0]?.id ?? null };

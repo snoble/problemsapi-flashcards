@@ -9,7 +9,6 @@ import { z } from 'zod';
 
 import { Board, BoardId, type DeckSpec, FIRST_DECK, NewBoard, NewScore, Score, TOP, json } from './schemas';
 
-// The app's deck of a slug, or null when it has none.
 export type FindDeck = (slug: string) => DeckSpec | null;
 
 const redis = Redis.fromEnv({ automaticDeserialization: false });

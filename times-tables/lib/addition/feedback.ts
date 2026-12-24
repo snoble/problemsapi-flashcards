@@ -1,5 +1,4 @@
-// Warm, encouraging messages for a 4-year-old. Every wrong answer gives a
-// gentle try-again prompt and never shames or ends the turn.
+// For 4-year-olds: a wrong answer never shames the child or ends the turn.
 
 const RIGHT_CHEERS = ['Yay!', 'Hooray!', 'Awesome!', 'Woohoo!', 'Super!', 'You did it!'] as const;
 

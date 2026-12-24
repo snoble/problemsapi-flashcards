@@ -2,7 +2,6 @@ import type { z } from 'zod';
 
 import { Refusal } from './schemas';
 
-// What a learner reads when the service stayed busy through every retry.
 export const BUSY = 'The service is busy. Try again in a moment.';
 
 function refusal(status: number, body: unknown): string {

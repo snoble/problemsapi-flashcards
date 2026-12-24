@@ -1,7 +1,5 @@
-// A flashcards app made from its decks: each deck names the shared ref of
-// its stream (DeckSpec in schemas.ts), and `path` says where the app plays
-// it. The decks are checked when the app is built. The result holds the
-// route handlers every app serves; its route files re-export them.
+// `path` says where the app plays a deck. The decks are checked when the app is built.
+// The result holds the route handlers every app serves; its route files re-export them.
 import 'server-only';
 import { z } from 'zod';
 

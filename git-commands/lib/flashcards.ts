@@ -1,10 +1,7 @@
-// The git decks: each card describes a situation and asks for the git or gh
-// command for it. The front page lists them, and each plays at /d/<slug>.
 import 'server-only';
 
 import { flashcards } from 'flashcards-core/app';
 
-// Every deck is eight typed commands, twenty seconds a card.
 const deck = { size: 8, cardSeconds: 20, mistakeSeconds: 5 };
 
 export const app = flashcards(

@@ -1,7 +1,5 @@
-// Fun countable things shown in two distinct groups on every addition card.
-// Built-in items render hand-crafted SVGs; custom packs loaded from a
-// Problems API grant (`builtin:countable-icon-pack@1`) render 16x16 indexed
-// pixel bitmaps validated strictly before use.
+// Custom packs come from a Problems API grant as 16x16 indexed pixel bitmaps, validated
+// strictly before use.
 import { z } from 'zod';
 
 export const COUNTABLE_ICON_PACK_TYPE = 'builtin:countable-icon-pack@1';
@@ -166,10 +164,8 @@ export function welcomePair(pool?: readonly Thing[]): [Thing, Thing] {
   return [items[0], items[1]];
 }
 
-// Card 0 always pairs the first two items (cookies + unicorns by default) so
-// the opening card greets a 4-year-old with two favorites; every card after
-// pairs two distinct things using its card index and id so consecutive cards
-// feel varied.
+// Card 0 always pairs the first two items, two favorites (cookies and unicorns by default).
+// Later cards pair two distinct things by card index and id, so consecutive cards vary.
 export function pairForCard(cardId: string, cardIndex: number, pool?: readonly Thing[]): [Thing, Thing] {
   const items = activePool(pool);
   const n = items.length;
@@ -183,8 +179,7 @@ export function pairForCard(cardId: string, cardIndex: number, pool?: readonly T
   return [items[leftIndex], items[rightIndex]];
 }
 
-// Dancing celebration characters shown at the end of a round so the child can
-// tap and count one character for every puzzle solved.
+// One character for every puzzle solved, for the child to tap and count.
 export function doneCharacters(count: number, pool?: readonly Thing[]): Thing[] {
   const items = activePool(pool);
   return Array.from({ length: count }, (_, i) => items[i % items.length]);

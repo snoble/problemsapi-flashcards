@@ -1,20 +1,7 @@
-// The times-tables games: twelve cards each from the times tables up to
-// 12 × 12. Each game plays at two paces, five seconds a card to race and
-// thirty to learn, and each pace is a deck of its own with its own
-// scoreboards. Times tables at five seconds plays on the front page and the
-// others at /d/<slug>.
-//
-// Little addition plays at /addition: eight untimed multiple-choice cards
-// for 4-year-olds. By default addends run from 1 to 5 (totals up to 10); a
-// switch next to the play button raises addends to 1 to 10 (totals up to 20).
-// The Problems API checks single whole-number answers and has no
-// multiple-choice type, so each addition stream writes each problem as `a+b`
-// with four distinct choices (the right sum and three other whole numbers in
-// range), like
-//   "3+4 (choices: 5, 7, 8, 10)"
-// or
-//   "7+8 (choices: 12, 15, 16, 19)"
-// and every choice the child taps is sent to POST /learner/check.
+// Each times-tables game plays at two paces, and each pace is a deck of its own with its
+// own scoreboards. Times tables at five seconds plays on the front page, little addition
+// at /addition and the others at /d/<slug>. The Problems API has no multiple-choice type,
+// so the addition streams write the choices into the prompt (lib/addition/parse.ts).
 import 'server-only';
 
 import { flashcards } from 'flashcards-core/app';
@@ -41,11 +28,8 @@ const games = [
   },
 ];
 
-// Every deck is twelve cards typed on a number pad, and a right answer
-// counts as soon as it is typed.
 const deck = { size: 12, mistakeSeconds: 5, acceptTyped: true };
 
-// Each game's two decks: racing keeps the game's slug, learning adds -learning.
 const paces = games.map((g) => ({
   racing: { ...g, ...deck, cardSeconds: 5 },
   learning: { ...g, ...deck, slug: `${g.slug}-learning`, title: `${g.title} for learners`, cardSeconds: 30 },
@@ -101,8 +85,6 @@ function at(slug: string): DeckSpec {
   return found;
 }
 
-// Each deck's pace, the same game at the other pace, and the other games at
-// its pace, worked out once when the app loads.
 const paced = new Map<string, Paced>(
   paces.flatMap((p) =>
     (['racing', 'learning'] as const).map((pace): [string, Paced] => {

@@ -28,8 +28,6 @@ function env() {
   return parsed.data;
 }
 
-// A call to the API with the secret key, sent again while the API asks it to
-// (see fetchRetrying).
 export async function call<T extends z.ZodType>(path: string, body: unknown, schema: T): Promise<z.infer<T>> {
   const { PROBLEMS_API_SECRET_KEY, PROBLEMS_API_URL } = env();
   const response = await fetchRetrying(new URL(path, PROBLEMS_API_URL), {
@@ -71,8 +69,8 @@ function fingerprints(questions: z.infer<typeof Made>['pull']['questions']): Fin
   return { salt, byQuestion: Object.fromEntries(questions.flatMap((q) => (q.answer_text == null ? [] : [[q.id, fingerprint(salt, q.answer_text)]]))) };
 }
 
-// Each deck played is its own pull, so it has its own questions and its own
-// budget of checks. A deck that takes typed answers also gets their fingerprints.
+// Each deck played is its own pull, so it has its own questions and
+// its own budget of checks.
 export async function newPull(deck: DeckSpec): Promise<Pull> {
   await ensureStream(deck);
   const key = `deck-${randomUUID()}`;
@@ -80,7 +78,6 @@ export async function newPull(deck: DeckSpec): Promise<Pull> {
   return { key, token: pull.token, ...learnerAccess(), ...(deck.acceptTyped ? { fingerprints: fingerprints(pull.questions) } : {}) };
 }
 
-// What a learner reads and checks a pull with, given its token.
 export function learnerAccess() {
   const { PROBLEMS_API_PUBLISHABLE_KEY, PROBLEMS_API_URL } = env();
   return { publishableKey: PROBLEMS_API_PUBLISHABLE_KEY, apiUrl: PROBLEMS_API_URL };
