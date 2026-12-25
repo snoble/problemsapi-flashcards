@@ -65,7 +65,6 @@ test('parseAdditionCard accepts exact number cards and refuses non-number cards 
     problem: { left: 10, right: 9, choices: [14, 19, 20, 7] },
   });
 
-  // Non-number cards are refused even with a valid-looking prompt in either mode.
   assert.equal(parseAdditionCard({ type: 'text', prompt: '3+4 (choices: 5, 7, 8, 10)' }).ok, false);
   assert.equal(parseAdditionCard({ type: 'text', prompt: '10+9 (choices: 14, 19, 20, 7)' }, 10).ok, false);
 
@@ -135,7 +134,6 @@ test('property: parseAdditionPrompt accepts iff the prompt matches the anchored 
           assert.equal(parsed.problem.choices.length, CHOICE_COUNT);
           assert.ok(parsed.problem.choices.includes(sum));
 
-          // Perturb the valid prompt with every class of noise or broken invariant and verify refusal.
           const wrongOnly = shuffled(
             Array.from({ length: maxChoice }, (_, i) => i + 1).filter((n) => n !== sum),
             rand,
@@ -256,7 +254,6 @@ test('parseCustomIconPack validates builtin:countable-icon-pack@1 payloads and p
   assert.equal(customDone[0].singular, 'rocket');
   assert.equal(customDone[6].singular, 'rocket');
 
-  // GrantedIconPack accepts exact type_ref + resource name and rejects mismatched type_ref.
   assert.equal(formatPackName('space-icons'), 'space icons');
   assert.equal(formatPackName('ocean_friends'), 'ocean friends');
   assert.equal(formatPackName('---'), 'custom pictures');
@@ -290,7 +287,6 @@ test('parseCustomIconPack validates builtin:countable-icon-pack@1 payloads and p
   emojiTooLong.items[0].singular = '🚀'.repeat(25);
   assert.equal(parseCustomIconPack(emojiTooLong).ok, false);
 
-  // Reject malformed packs: too few items, blank name, bad color, bad grid size, out-of-range pixel, sparse icon.
   assert.equal(parseCustomIconPack({ items: validCustomPackPayload().items.slice(0, 5) }).ok, false);
   const blankName = validCustomPackPayload();
   blankName.items[0].singular = '   ';
